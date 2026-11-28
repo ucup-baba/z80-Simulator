@@ -144,7 +144,7 @@ export const MemoryViewer: React.FC<MemoryViewerProps> = ({ memory, pc = 0, sp =
                             : isSP
                               ? isDark ? 'bg-purple-500/20 text-purple-300' : 'bg-purple-100 text-purple-700'
                               : isZero
-                                ? isDark ? 'text-zinc-700' : 'text-gray-300'
+                                ? isDark ? 'text-zinc-700' : 'text-gray-400'
                                 : isDark ? 'text-zinc-300' : 'text-gray-700'
                         }`}
                       >
@@ -159,7 +159,7 @@ export const MemoryViewer: React.FC<MemoryViewerProps> = ({ memory, pc = 0, sp =
                 <div className={`ml-3 ${isDark ? 'text-zinc-600' : 'text-gray-400'}`}>
                   {row.map((byte, byteIndex) => {
                     const char = byte >= 32 && byte <= 126 ? String.fromCharCode(byte) : '.';
-                    return <span key={byteIndex} className={byte === 0 ? (isDark ? 'text-zinc-800' : 'text-gray-200') : ''}>{char}</span>;
+                    return <span key={byteIndex} className={byte === 0 ? (isDark ? 'text-zinc-800' : 'text-gray-300') : ''}>{char}</span>;
                   })}
                 </div>
               </div>

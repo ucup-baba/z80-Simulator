@@ -46,7 +46,7 @@ export const ManualBookModal: React.FC<ManualBookModalProps> = ({ isOpen, onClos
   const bg = isDark ? 'bg-zinc-900 border-zinc-700 text-zinc-100' : 'bg-white border-gray-200 text-gray-900';
   const sidebarBg = isDark ? 'bg-zinc-950/60 border-zinc-800' : 'bg-gray-50 border-gray-200';
   const textMuted = isDark ? 'text-zinc-400' : 'text-gray-500';
-  const codeBg = isDark ? 'bg-zinc-950 text-emerald-400 border-zinc-800' : 'bg-gray-900 text-emerald-400 border-gray-800';
+  const codeBg = isDark ? 'bg-zinc-950 text-emerald-400 border-zinc-800' : 'bg-gray-100 text-emerald-800 border-gray-200';
   const cardBg = isDark ? 'bg-zinc-800/40 border-zinc-800' : 'bg-gray-50 border-gray-200';
   const highlightBadge = isDark ? 'bg-blue-500/20 text-blue-400 border-blue-500/30' : 'bg-blue-100 text-blue-700 border-blue-200';
 
