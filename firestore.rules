@@ -79,5 +79,38 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && isValidResponse(request.resource.data);
     }
+
+    // ─────────────────────────────────────────────────────────────
+    // Naskah presentasi (editable script) untuk slide deck /sidangTas.
+    // Hanya dokumen tunggal 'notes' yang diizinkan:
+    //   - Publik boleh get 'sidang_tas/notes' (tanpa list koleksi)
+    //     agar presenter dapat langsung membuka naskah terbaru di
+    //     komputer ruang sidang tanpa perlu login terlebih dahulu.
+    //   - Hanya admin yang boleh create, update, atau delete.
+    // Assumed Data Model (sidang_tas/notes):
+    //   - notes: list (required, exact size 13) - naskah per slide
+    //   - times: list (required, exact size 13) - alokasi waktu per slide
+    //   - updatedAt: timestamp (required, == request.time)
+    //   - updatedBy: string (required, max 150 chars)
+    // ─────────────────────────────────────────────────────────────
+    function isValidSidangNotes(d) {
+      return d.keys().hasOnly(['notes', 'times', 'updatedAt', 'updatedBy'])
+        && d.keys().hasAll(['notes', 'times', 'updatedAt', 'updatedBy'])
+        && d.notes is list
+        && d.notes.size() == 13
+        && d.times is list
+        && d.times.size() == 13
+        && d.updatedAt == request.time
+        && d.updatedBy is string
+        && d.updatedBy.size() <= 150;
+    }
+
+    match /sidang_tas/{docId} {
+      allow get: if docId == 'notes';
+      allow create, update: if isAdmin()
+        && docId == 'notes'
+        && isValidSidangNotes(request.resource.data);
+      allow delete: if isAdmin() && docId == 'notes';
+    }
   }
 }
