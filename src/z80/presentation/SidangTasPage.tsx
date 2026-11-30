@@ -27,6 +27,8 @@ import './SidangTasPage.css';
 
 const STORAGE_KEY = 'z80_sidang_tas_notes_v1';
 const ADMIN_EMAIL = 'ucupbaba0704@gmail.com';
+/** Jeda tanpa ketikan sebelum naskah disimpan otomatis (gaya Google Docs). */
+const AUTOSAVE_DELAY_MS = 800;
 const GOOGLE_FONTS_HREF =
   'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Source+Serif+4:wght@700&family=JetBrains+Mono:wght@500;700&display=swap';
 
@@ -414,6 +416,20 @@ export const SidangTasPage: React.FC = () => {
     setSaving(false);
   }, [notes, times, isAdmin, user?.email]);
 
+  // Simpan otomatis: setiap perubahan dijadwalkan tersimpan setelah
+  // AUTOSAVE_DELAY_MS tanpa ketikan baru. Ref dipakai agar timer selalu
+  // memanggil versi handleSave terbaru tanpa ikut me-reset jadwalnya.
+  const saveRef = useRef(handleSave);
+  saveRef.current = handleSave;
+
+  useEffect(() => {
+    if (!isDirty || saving) return;
+    const id = window.setTimeout(() => {
+      void saveRef.current();
+    }, AUTOSAVE_DELAY_MS);
+    return () => window.clearTimeout(id);
+  }, [isDirty, saving, notes, times]);
+
   // Login Google agar bisa simpan langsung ke Cloud
   const handleCloudLogin = useCallback(async () => {
     try {
@@ -471,16 +487,21 @@ export const SidangTasPage: React.FC = () => {
     }
   }, []);
 
-  // Peringatan jika ada perubahan belum disimpan saat tutup tab
+  // Saat tab ditutup sebelum autosave sempat jalan: paksa tulis ke
+  // localStorage agar naskah tidak hilang. Peringatan "perubahan belum
+  // disimpan" hanya untuk admin, karena simpanan Cloud-nya butuh jaringan
+  // dan belum tentu selesai; penyimpanan lokal sendiri sudah pasti aman.
   useEffect(() => {
     if (!isDirty) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      saveLocalNotes(notes, times, Date.now());
+      if (!isAdmin) return;
       e.preventDefault();
       e.returnValue = '';
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [isDirty]);
+  }, [isDirty, notes, times, isAdmin]);
 
   // Keyboard shortcuts (aman saat sedang mengetik di editor naskah)
   useEffect(() => {
@@ -1403,7 +1424,7 @@ export const SidangTasPage: React.FC = () => {
         >
           {clkText}
         </span>
-        <span className="hint">← → spasi · N naskah · T timer · P print · Ctrl+S simpan</span>
+        <span className="hint">← → spasi · N naskah · T timer · P print · simpan otomatis</span>
       </nav>
 
       {/* Panel Naskah Editable + Simpan */}
@@ -1432,8 +1453,10 @@ export const SidangTasPage: React.FC = () => {
               className={`notes-status${isDirty ? ' dirty' : cloudSynced ? ' saved' : ''}`}
               title={saveMessage}
             >
-              {isDirty ? (
-                'Belum disimpan'
+              {saving ? (
+                'Menyimpan…'
+              ) : isDirty ? (
+                'Menunggu simpan…'
               ) : (
                 <>
                   <Check size={12} /> {saveMessage}
@@ -1446,7 +1469,7 @@ export const SidangTasPage: React.FC = () => {
               className={`notes-btn${isDirty ? ' primary' : ''}`}
               onClick={handleSave}
               disabled={saving}
-              title="Simpan naskah (Ctrl+S)"
+              title="Naskah tersimpan otomatis. Tombol ini untuk menyimpan langsung tanpa menunggu (Ctrl+S)."
             >
               <Save size={13} />
               {saving ? 'Menyimpan...' : 'Simpan'}
@@ -1512,7 +1535,7 @@ export const SidangTasPage: React.FC = () => {
 
         <div className="notes-foot">
           <span>
-            Klik teks untuk edit · <b>Ctrl+S</b> simpan · <b>Esc</b> keluar edit agar panah ← →
+            Klik teks untuk edit · <b>tersimpan otomatis</b> · <b>Esc</b> keluar edit agar panah ← →
             aktif lagi
           </span>
           <span>{wordCount} kata</span>
