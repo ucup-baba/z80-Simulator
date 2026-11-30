@@ -1178,6 +1178,17 @@
     break-after: page;
     page-break-after: always;
   }
+  .sidang-root .slide:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  .sidang-root,
+  .sidang-root * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    animation: none !important;
+    transition: none !important;
+  }
   .sidang-root .ctl,
   .sidang-root .notes-panel {
     display: none !important;
