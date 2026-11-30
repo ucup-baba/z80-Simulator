@@ -37,6 +37,10 @@
     ],
     "rewrites": [
       {
+        "source": "/poster",
+        "destination": "/poster/index.html"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

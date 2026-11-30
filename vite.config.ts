@@ -25,6 +25,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['pwa-icon.svg'],
+      workbox: {
+        // Poster X-Banner (/poster) adalah halaman HTML statis terpisah, bukan bagian SPA.
+        navigateFallbackDenylist: [/^\/poster/],
+      },
       manifest: {
         name: 'Z-80 Simulator',
         short_name: 'Z80 Sim',
