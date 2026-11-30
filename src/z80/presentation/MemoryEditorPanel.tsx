@@ -142,7 +142,7 @@ export const MemoryEditorPanel: React.FC<MemoryEditorPanelProps> = ({ memory, on
                             onDoubleClick={() => handleCellDoubleClick(rowIndex, byteIndex)}
                             className={`w-7 text-center cursor-pointer rounded transition-colors ${
                               isDark ? 'hover:bg-zinc-800' : 'hover:bg-gray-200'
-                            } ${isZero ? (isDark ? 'text-zinc-700' : 'text-gray-300') : (isDark ? 'text-zinc-300' : 'text-gray-700')}`}
+                            } ${isZero ? (isDark ? 'text-zinc-700' : 'text-gray-400') : (isDark ? 'text-zinc-300' : 'text-gray-700')}`}
                           >
                             {byte.toString(16).toUpperCase().padStart(2, '0')}
                           </div>
@@ -157,7 +157,7 @@ export const MemoryEditorPanel: React.FC<MemoryEditorPanelProps> = ({ memory, on
                 <div className={`ml-3 ${isDark ? 'text-zinc-600' : 'text-gray-400'}`}>
                   {row.map((byte, byteIndex) => {
                     const char = byte >= 32 && byte <= 126 ? String.fromCharCode(byte) : '.';
-                    return <span key={byteIndex} className={byte === 0 ? (isDark ? 'text-zinc-800' : 'text-gray-200') : ''}>{char}</span>;
+                    return <span key={byteIndex} className={byte === 0 ? (isDark ? 'text-zinc-800' : 'text-gray-300') : ''}>{char}</span>;
                   })}
                 </div>
               </div>

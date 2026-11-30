@@ -268,12 +268,12 @@ export const MateriDasarPanel: React.FC<MateriDasarPanelProps> = ({ isOpen, onCl
                   Contoh
                 </span>
                 {instr.examples.map((ex, i) => (
-                  <div key={i} className={`mt-1.5 rounded-lg overflow-hidden ${isDark ? 'bg-zinc-950' : 'bg-gray-900'}`}>
-                    <pre className="p-2.5 text-[11px] leading-relaxed font-mono text-emerald-400 overflow-x-auto whitespace-pre">
+                  <div key={i} className={`mt-1.5 rounded-lg overflow-hidden border ${isDark ? 'bg-zinc-950 border-transparent' : 'bg-gray-100 border-gray-200'}`}>
+                    <pre className={`p-2.5 text-[11px] leading-relaxed font-mono overflow-x-auto whitespace-pre ${isDark ? 'text-emerald-400' : 'text-emerald-800 font-semibold'}`}>
                       {ex.code}
                     </pre>
-                    <div className={`px-2.5 py-2 border-t ${isDark ? 'border-zinc-800' : 'border-gray-700'} flex items-start gap-2`}>
-                      <span className="text-[11px] text-zinc-400 leading-snug flex-1">→ {ex.explanation}</span>
+                    <div className={`px-2.5 py-2 border-t ${isDark ? 'border-zinc-800' : 'border-gray-200'} flex items-start gap-2`}>
+                      <span className={`text-[11px] leading-snug flex-1 ${isDark ? 'text-zinc-400' : 'text-gray-700'}`}>→ {ex.explanation}</span>
                       <button
                         onClick={() => handleTryCode(ex.code)}
                         className="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium bg-blue-600 hover:bg-blue-500 text-white transition-colors flex-shrink-0"

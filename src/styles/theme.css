@@ -189,3 +189,74 @@
     line-height: 1.5;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Mode terang berkontras tinggi dengan latar krem.
+   Skala abu-abu Tailwind ditimpa hanya saat mode terang (html tanpa
+   .dark), sehingga semua komponen yang memakai bg-gray-* / text-gray-*
+   ikut berubah tanpa menyentuh mode gelap (yang memakai zinc).
+   Teks abu-abu dibuat jauh lebih gelap agar tetap terbaca di proyektor.
+   ───────────────────────────────────────────────────────────── */
+html:not(.dark) {
+  --color-white: #fffdf7;
+  --color-gray-50: #faf5e8;
+  --color-gray-100: #f3ebd8;
+  --color-gray-200: #e3d7bd;
+  --color-gray-300: #cbbb98;
+  --color-gray-400: #6e6350;
+  --color-gray-500: #554b3b;
+  --color-gray-600: #433b2e;
+  --color-gray-700: #342e24;
+  --color-gray-800: #27221b;
+  --color-gray-900: #1a1712;
+  --background: #faf5e8;
+  --card: #fffdf7;
+  --muted: #f3ebd8;
+  --muted-foreground: #554b3b;
+  --border: rgba(60, 45, 20, 0.18);
+  --input-background: #f3ebd8;
+  --scrollbar-track: #f3ebd8;
+  --scrollbar-thumb: #cbbb98;
+  --scrollbar-thumb-hover: #a8976f;
+}
+
+/* Warna aksen pucat (300/400) hanya cocok di latar gelap; di mode terang
+   tampil sebagai versi 700 agar kontrasnya cukup di atas krem. */
+html:not(.dark) .text-red-300,
+html:not(.dark) .text-red-400 { color: var(--color-red-700, #b91c1c); }
+html:not(.dark) .text-orange-300,
+html:not(.dark) .text-orange-400,
+html:not(.dark) .text-orange-500 { color: var(--color-orange-700, #c2410c); }
+html:not(.dark) .text-amber-300,
+html:not(.dark) .text-amber-400,
+html:not(.dark) .text-amber-500 { color: var(--color-amber-700, #b45309); }
+html:not(.dark) .text-yellow-300,
+html:not(.dark) .text-yellow-400,
+html:not(.dark) .text-yellow-500 { color: var(--color-yellow-700, #a16207); }
+html:not(.dark) .text-lime-300,
+html:not(.dark) .text-lime-400,
+html:not(.dark) .text-lime-500 { color: var(--color-lime-700, #4d7c0f); }
+html:not(.dark) .text-green-300,
+html:not(.dark) .text-green-400 { color: var(--color-green-700, #15803d); }
+html:not(.dark) .text-emerald-300,
+html:not(.dark) .text-emerald-400 { color: var(--color-emerald-700, #047857); }
+html:not(.dark) .text-teal-300,
+html:not(.dark) .text-teal-400 { color: var(--color-teal-700, #0f766e); }
+html:not(.dark) .text-cyan-300,
+html:not(.dark) .text-cyan-400 { color: var(--color-cyan-700, #0e7490); }
+html:not(.dark) .text-sky-300,
+html:not(.dark) .text-sky-400 { color: var(--color-sky-700, #0369a1); }
+html:not(.dark) .text-blue-300,
+html:not(.dark) .text-blue-400 { color: var(--color-blue-700, #1d4ed8); }
+html:not(.dark) .text-indigo-300,
+html:not(.dark) .text-indigo-400 { color: var(--color-indigo-700, #4338ca); }
+html:not(.dark) .text-violet-300,
+html:not(.dark) .text-violet-400 { color: var(--color-violet-700, #6d28d9); }
+html:not(.dark) .text-purple-300,
+html:not(.dark) .text-purple-400 { color: var(--color-purple-700, #7e22ce); }
+html:not(.dark) .text-fuchsia-300,
+html:not(.dark) .text-fuchsia-400 { color: var(--color-fuchsia-700, #a21caf); }
+html:not(.dark) .text-pink-300,
+html:not(.dark) .text-pink-400 { color: var(--color-pink-700, #be185d); }
+html:not(.dark) .text-rose-300,
+html:not(.dark) .text-rose-400 { color: var(--color-rose-700, #be123c); }
