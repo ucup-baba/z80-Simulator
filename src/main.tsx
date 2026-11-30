@@ -17,7 +17,12 @@ function isSidangTasRoute(): boolean {
   );
 }
 
-createRoot(document.getElementById("root")!).render(
+// /poster adalah halaman statis di public/poster/. Kalau SPA sempat termuat di
+// alamat itu (dev server atau cache service worker lama), arahkan ke file statisnya.
+const isPosterRoute = /^\/poster\/?$/i.test(window.location.pathname);
+if (isPosterRoute) window.location.replace("/poster/index.html");
+
+if (!isPosterRoute) createRoot(document.getElementById("root")!).render(
   isSidangTasRoute() ? (
     <SidangTasPage />
   ) : (
