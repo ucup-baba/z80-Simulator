@@ -8,6 +8,7 @@ import {
   Download,
   Maximize2,
   Minimize2,
+  Printer,
   RotateCcw,
   Save,
 } from 'lucide-react';
@@ -517,6 +518,9 @@ export const SidangTasPage: React.FC = () => {
         showSlide(0);
       } else if (e.key === 'End') {
         showSlide(SIDANG_SLIDE_COUNT - 1);
+      } else if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        window.print();
       } else if (e.key === 'n' || e.key === 'N') {
         setNotesOn((prev) => !prev);
       } else if (e.key === 't' || e.key === 'T') {
@@ -1371,6 +1375,14 @@ export const SidangTasPage: React.FC = () => {
         </button>
         <button
           type="button"
+          onClick={() => window.print()}
+          title="Cetak semua slide atau simpan sebagai PDF (P)"
+        >
+          <Printer size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+          Print PDF
+        </button>
+        <button
+          type="button"
           className={notesOn ? 'active' : ''}
           onClick={() => setNotesOn((prev) => !prev)}
         >
@@ -1391,7 +1403,7 @@ export const SidangTasPage: React.FC = () => {
         >
           {clkText}
         </span>
-        <span className="hint">← → spasi · N naskah · T timer · Ctrl+S simpan</span>
+        <span className="hint">← → spasi · N naskah · T timer · P print · Ctrl+S simpan</span>
       </nav>
 
       {/* Panel Naskah Editable + Simpan */}
