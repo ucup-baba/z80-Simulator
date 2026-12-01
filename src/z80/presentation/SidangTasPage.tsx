@@ -25,7 +25,7 @@ import {
 } from '../data/sidangTasSlides';
 import './SidangTasPage.css';
 
-const STORAGE_KEY = 'z80_sidang_tas_notes_v1';
+const STORAGE_KEY = 'z80_sidang_tas_notes_v2';
 const ADMIN_EMAIL = 'ucupbaba0704@gmail.com';
 /** Jeda tanpa ketikan sebelum naskah disimpan otomatis (gaya Google Docs). */
 const AUTOSAVE_DELAY_MS = 800;
@@ -102,6 +102,40 @@ async function saveTextFile(content: string, suggestedName: string): Promise<boo
   URL.revokeObjectURL(url);
   return true;
 }
+
+/** Enam topik kajian teori (Bab II) beserta sumber dan tahunnya. */
+const KAJIAN_TEORI: { judul: string; isi: string; sumber: string }[] = [
+  {
+    judul: 'Media Pembelajaran',
+    isi: 'Fungsi atensi, afektif, kognitif, kompensatoris. Kerucut Edgar Dale: simulasi tergolong pengalaman yang konkret.',
+    sumber: 'Silahuddin (2022); Nurfadhillah (2021); Aghni (2018); Walker & Hess dalam Arsyad (2017)',
+  },
+  {
+    judul: 'Web Simulator sebagai Media Pembelajaran',
+    isi: 'Meniru sistem nyata lewat peramban: tanpa instalasi, lintas perangkat, umpan balik real-time.',
+    sumber: 'Chon dkk. (2018); Wahyudi & Sabara (2022)',
+  },
+  {
+    judul: 'Mata Kuliah Sistem Mikroprosesor',
+    isi: 'Z-80 8-bit, 158 instruksi. Tantangan: konsep abstrak, kit MPF-1 terbatas, debugging sulit.',
+    sumber: "Zilog (2016); Fathia, Hanafi, & Rif'an (2018); Permata & Irwanto (2022)",
+  },
+  {
+    judul: 'Kecerdasan Buatan dalam Pembelajaran',
+    isi: 'Umpan balik cepat dan personal, tetapi berisiko ketergantungan; AI diposisikan sebagai pendamping.',
+    sumber: 'Rifky (2024); Kamil, Miranda, & Setiawan (2025); Firdaus dkk. (2025)',
+  },
+  {
+    judul: 'Pengembangan Aplikasi Web Modern',
+    isi: 'Interaktif, multimedia, lintas perangkat; PWA dapat dipasang dan berjalan offline.',
+    sumber: 'Fasa & Purwanti (2023); Wahyudi & Sabara (2022); Permata & Irwanto (2022)',
+  },
+  {
+    judul: 'Kemandirian Belajar Mahasiswa',
+    isi: 'Self-regulated learning: merencanakan, melaksanakan, merefleksikan; didukung media berumpan balik langsung.',
+    sumber: 'Tsusayya, Umaroh, & Imawati (2023); Afrida dkk. (2025)',
+  },
+];
 
 const SlideHeader: React.FC = () => (
   <div className="hdr">
@@ -794,84 +828,31 @@ export const SidangTasPage: React.FC = () => {
         <section className={`slide${cur === 3 ? ' on' : ''}`}>
           <div className="sl">
             <SlideHeader />
-            <div className="ttl">Kajian Teori &amp; Penelitian Relevan</div>
-            <div className="body" style={{ gap: '1.4cqw' }}>
-              <div className="kj">
-                <div>
-                  <h5>Enam pilar kajian teori</h5>
-                  <div className="pil">
+            <div className="ttl">Kajian Teori</div>
+            <div className="body" style={{ gap: '1.2cqw' }}>
+              <div className="kt">
+                {KAJIAN_TEORI.map((k, i) => (
+                  <div className="kt-c" key={k.judul}>
+                    <div className="kt-n">{i + 1}</div>
                     <div>
-                      <b>Media Pembelajaran</b>
-                      <span>Kerucut Pengalaman Edgar Dale: simulasi mendekati pengalaman langsung</span>
-                    </div>
-                    <div>
-                      <b>Web Simulator</b>
-                      <span>Tanpa instalasi, lintas sistem operasi dan perangkat</span>
-                    </div>
-                    <div>
-                      <b>Mikroprosesor Z-80</b>
-                      <span>Materi inti RPS di PTE; simulator mencakup Pertemuan 1–5</span>
-                    </div>
-                    <div>
-                      <b>AI dalam Pembelajaran</b>
-                      <span>Umpan balik kontekstual dan penjelas konsep</span>
-                    </div>
-                    <div>
-                      <b>Aplikasi Web Modern</b>
-                      <span>Single-page app, responsif, Progressive Web App</span>
-                    </div>
-                    <div>
-                      <b>Kemandirian Belajar</b>
-                      <span>Siklus SRL Zimmerman: perencanaan, kinerja, refleksi</span>
+                      <b>{k.judul}</b>
+                      <p>{k.isi}</p>
+                      <span className="src">{k.sumber}</span>
                     </div>
                   </div>
-                </div>
-                <div>
-                  <h5>Penelitian relevan (4 dari 8)</h5>
-                  <table className="rv">
-                    <thead>
-                      <tr>
-                        <th style={{ width: '27%' }}>Peneliti</th>
-                        <th>Hasil utama</th>
-                        <th style={{ width: '30%' }}>Relevansi</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>Wahyudi &amp; Sabara (2022)</td>
-                        <td>Media simulasi Wokwi model ADDIE sangat valid dan praktis</td>
-                        <td>Simulator + ADDIE</td>
-                      </tr>
-                      <tr>
-                        <td>Sahari &amp; Mahyudi (2022)</td>
-                        <td>Z-80 cocok untuk pengenalan konsep mikroprosesor</td>
-                        <td>Pemilihan Z-80</td>
-                      </tr>
-                      <tr>
-                        <td>Budiarto et al. (2023)</td>
-                        <td>Simulator digital meningkatkan kemandirian belajar</td>
-                        <td>Simulator dan SRL</td>
-                      </tr>
-                      <tr>
-                        <td>Kamil et al. (2025)</td>
-                        <td>AI sebagai pemberi umpan balik dan penjelas konsep</td>
-                        <td>AI sebagai asisten</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
+                ))}
               </div>
               <div className="inti">
                 <div className="k">
                   <svg>
                     <use href="#i-star" />
                   </svg>
-                  Posisi Penelitian
+                  Benang Merah
                 </div>
                 <p>
-                  Penelitian terdahulu menguji simulator atau AI secara terpisah. Penelitian ini
-                  memadukan <em>simulator Z-80 berbasis web</em> dengan{' '}
-                  <em>umpan balik AI dua tahap</em> untuk mendukung belajar mandiri.
+                  Simulasi membuat konsep Z-80 yang abstrak <em>terlihat</em>, web membuatnya{' '}
+                  <em>bisa diakses di mana saja</em>, dan AI dua tahap mendukung{' '}
+                  <em>belajar mandiri</em> tanpa menggantikan proses berpikir.
                 </p>
               </div>
             </div>
@@ -885,8 +866,8 @@ export const SidangTasPage: React.FC = () => {
           <div className="sl">
             <SlideHeader />
             <div className="ttl">Metode Penelitian</div>
-            <div className="body" style={{ justifyContent: 'center' }}>
-              <div className="grid6">
+            <div className="body" style={{ gap: '1.3cqw' }}>
+              <div className="grid6 tight">
                 <div className="box">
                   <h4>Jenis Penelitian</h4>
                   <ul>
@@ -903,35 +884,51 @@ export const SidangTasPage: React.FC = () => {
                   </ul>
                 </div>
                 <div className="box">
-                  <h4>Tempat</h4>
+                  <h4>Tempat &amp; Waktu</h4>
                   <ul>
-                    <li>Prodi Pendidikan Teknik Elektro FT UNY</li>
-                    <li>Mata kuliah Sistem Mikroprosesor</li>
+                    <li>Prodi Pendidikan Teknik Elektro FT UNY, Karangmalang</li>
+                    <li>April – Oktober 2026</li>
                   </ul>
                 </div>
                 <div className="box">
                   <h4>Instrumen</h4>
                   <ul>
-                    <li>Angket validasi ahli</li>
-                    <li>Angket respons pengguna</li>
-                    <li>Likert 4 pilihan, 57 butir</li>
+                    <li>4 angket, total 57 butir</li>
+                    <li>Likert 4 pilihan</li>
+                    <li>Diisi daring di dalam aplikasi</li>
                   </ul>
                 </div>
                 <div className="box">
                   <h4>Analisis Data</h4>
                   <ul>
-                    <li>Deskriptif kuantitatif</li>
+                    <li>Deskriptif kuantitatif &amp; kualitatif</li>
                     <li>Sangat Layak jika &gt; 82%</li>
-                    <li>Cronbach&apos;s Alpha</li>
                   </ul>
                 </div>
                 <div className="box">
-                  <h4>Validitas Instrumen</h4>
+                  <h4>Validitas &amp; Reliabilitas</h4>
                   <ul>
-                    <li>Expert judgment</li>
-                    <li>Validitas butir (r hitung)</li>
-                    <li>Reliabilitas angket mahasiswa</li>
+                    <li>Expert judgment: Prof. Dr. Edy Supriyadi, M.Pd.</li>
+                    <li>r hitung 0,584–0,806 &gt; r tabel 0,361</li>
+                    <li>Cronbach&apos;s α = 0,944 (Sangat Reliabel)</li>
                   </ul>
+                </div>
+              </div>
+              <div className="tl">
+                <div>
+                  <b>April</b>Analisis kebutuhan (angket 30 mahasiswa)
+                </div>
+                <div>
+                  <b>7 Juli</b>Validasi instrumen
+                </div>
+                <div>
+                  <b>5 Agu – 7 Sep</b>Validasi ahli &amp; revisi produk
+                </div>
+                <div>
+                  <b>10 Agu – 8 Okt</b>Respons dosen (7 Sep) &amp; mahasiswa
+                </div>
+                <div>
+                  <b>Oktober</b>Analisis data &amp; laporan
                 </div>
               </div>
             </div>
@@ -940,11 +937,12 @@ export const SidangTasPage: React.FC = () => {
           </div>
         </section>
 
-        {/* 6 HASIL PENGEMBANGAN 1 */}
+        {/* 6 HASIL PENGEMBANGAN 1/5 - ADDIE */}
         <section className={`slide${cur === 5 ? ' on' : ''}`}>
           <div className="sl">
             <SlideHeader />
-            <div className="ttl">Hasil Pengembangan (1/2)</div>
+            <div className="ttl">Hasil Pengembangan (1/5)</div>
+            <div className="sub">Proses ADDIE</div>
             <div className="body" style={{ gap: '1.6cqw' }}>
               <div className="addie">
                 <div className="st">
@@ -1019,56 +1017,54 @@ export const SidangTasPage: React.FC = () => {
           </div>
         </section>
 
-        {/* 7 HASIL PENGEMBANGAN 2 */}
+        {/* 7 HASIL PENGEMBANGAN 2/5 - TAMPILAN WEB */}
         <section className={`slide${cur === 6 ? ' on' : ''}`}>
           <div className="sl">
             <SlideHeader />
-            <div className="ttl">Hasil Pengembangan (2/2)</div>
-            <div className="body" style={{ gap: '1.3cqw' }}>
-              <div className="shots">
+            <div className="ttl">Hasil Pengembangan (2/5)</div>
+            <div className="sub">Tampilan Web</div>
+            <div className="body">
+              <div className="hp">
                 <div className="shot">
                   <img
-                    src="/sidang-tas/img/ui.jpg"
-                    alt="Tampilan utama Web Simulator Z-80 di komputer"
+                    src="/sidang-tas/img/web-full.jpg"
+                    alt="Tampilan lengkap Web Simulator Z-80 di komputer"
                   />
-                  <div className="cp">
-                    <b>Satu layar:</b> editor Assembly, Load/Step/Run, CPU State dengan label bit
-                    flag b7–b0, Memory Viewer
+                </div>
+                <div className="pts">
+                  <div>
+                    <i>1</i>
+                    <span>
+                      <b>Editor Assembly Z-80</b>Syntax highlight, beberapa tab file, contoh
+                      program
+                    </span>
+                  </div>
+                  <div>
+                    <i>2</i>
+                    <span>
+                      <b>Load · Step · Run</b>Jalankan sekaligus atau satu instruksi demi satu
+                    </span>
+                  </div>
+                  <div>
+                    <i>3</i>
+                    <span>
+                      <b>CPU State real-time</b>Register utama &amp; alternatif, flag per bit
+                      b7–b0, siklus
+                    </span>
+                  </div>
+                  <div>
+                    <i>4</i>
+                    <span>
+                      <b>Execution Log</b>Riwayat setiap instruksi yang dieksekusi
+                    </span>
+                  </div>
+                  <div>
+                    <i>5</i>
+                    <span>
+                      <b>Memory Editor · Watch · Stack</b>Isi memori, pantauan alamat, dan stack
+                    </span>
                   </div>
                 </div>
-                <div className="col2">
-                  <div className="shot">
-                    <img
-                      src="/sidang-tas/img/ai.jpg"
-                      alt="AI Code Review"
-                      style={{ objectPosition: 'center top' }}
-                    />
-                    <div className="cp">
-                      <b>AI Code Review:</b> Linter Internal (offline) → AI Deep Scan (opsional)
-                    </div>
-                  </div>
-                  <div className="shot">
-                    <img
-                      src="/sidang-tas/img/mobile.jpg"
-                      alt="Tampilan mobile"
-                      style={{ objectPosition: 'center top' }}
-                    />
-                    <div className="cp">
-                      <b>Mobile &amp; PWA:</b> Code, CPU, Memory, Log
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="tags">
-                <span>Memory Editor</span>
-                <span>Stack Viewer</span>
-                <span>Diagram aliran data CPU</span>
-                <span>Panel Materi Dasar P1–P5</span>
-                <span>Buku Panduan</span>
-                <span>Save As &amp; Import</span>
-                <span>
-                  <b>z80-simulation.web.app</b>
-                </span>
               </div>
             </div>
             <div className="pg">{pgText(6)}</div>
@@ -1076,71 +1072,185 @@ export const SidangTasPage: React.FC = () => {
           </div>
         </section>
 
-        {/* 8 REVISI PRODUK */}
+        {/* 8 HASIL PENGEMBANGAN 3/5 - AI ANALYZER */}
         <section className={`slide${cur === 7 ? ' on' : ''}`}>
           <div className="sl">
             <SlideHeader />
-            <div className="ttl">Revisi Produk</div>
-            <div className="body" style={{ justifyContent: 'center' }}>
-              <table className="rv big">
-                <thead>
-                  <tr>
-                    <th style={{ width: '15%' }}>Sumber</th>
-                    <th style={{ width: '37%' }}>Saran</th>
-                    <th>Revisi yang dilakukan</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>Ahli Materi 1</td>
-                    <td>Penanda bit 0–7 pada register flag F</td>
-                    <td>Label bit b7–b0 pada setiap flag dan nilai heksadesimal F ditampilkan</td>
-                  </tr>
-                  <tr>
-                    <td>Ahli Materi 1</td>
-                    <td>Panduan input data langsung di Memory Editor</td>
-                    <td>Langkah input data di Memory Editor ditambahkan ke Buku Panduan</td>
-                  </tr>
-                  <tr>
-                    <td>Ahli Media 1</td>
-                    <td>Petunjuk dalam aplikasi saat eksekusi sebelum program dimuat</td>
-                    <td>Notifikasi pop-up saat Run atau Step ditekan sebelum program dimuat</td>
-                  </tr>
-                  <tr>
-                    <td>Dosen Pengampu</td>
-                    <td>Sintaks program sesuai aturan Z-80</td>
-                    <td>
-                      Parser diperbaiki: operand 8-bit, ORG, label, jangkauan JR/DJNZ, pengalamatan
-                      terindeks
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>Dosen Pengampu</td>
-                    <td>Menu Export diganti Save</td>
-                    <td>Menjadi Save As dengan pilihan lokasi penyimpanan</td>
-                  </tr>
-                  <tr>
-                    <td>Mahasiswa</td>
-                    <td>Panduan ikon untuk tampilan Android</td>
-                    <td>Bab Panduan Ikon Tampilan Android di Buku Panduan</td>
-                  </tr>
-                  <tr>
-                    <td>Mahasiswa</td>
-                    <td>Optimalkan tampilan visual</td>
-                    <td>
-                      Tombol mobile diberi label, area sentuh diperbesar, halaman aktif diperjelas
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+            <div className="ttl">Hasil Pengembangan (3/5)</div>
+            <div className="sub">AI Analyzer</div>
+            <div className="body">
+              <div className="hp ai">
+                <div className="flow2">
+                  <div className="stg">
+                    <small>Tahap 1 · offline di browser</small>
+                    <h4>Engine Linter Internal</h4>
+                    <ul>
+                      <li>Mendeteksi infinite loop, dead code, HALT yang hilang</li>
+                      <li>Skor kesehatan kode 0–100 dan saran perbaikan</li>
+                      <li>Tanpa internet, hasil instan</li>
+                    </ul>
+                  </div>
+                  <div className="down">↓ jika masih bingung (opsional)</div>
+                  <div className="stg two">
+                    <small>Tahap 2 · Gemini API</small>
+                    <h4>AI Deep Scan</h4>
+                    <ul>
+                      <li>Penjelasan naratif dalam Bahasa Indonesia</li>
+                      <li>Apa yang salah, mengapa, dan cara memperbaikinya</li>
+                    </ul>
+                  </div>
+                  <div className="inti">
+                    <div className="k">
+                      <svg>
+                        <use href="#i-bulb" />
+                      </svg>
+                      Prinsip
+                    </div>
+                    <p>
+                      Mahasiswa <em>mencoba dulu</em>; AI sebagai pendamping, bukan pengganti
+                      berpikir.
+                    </p>
+                  </div>
+                </div>
+                <div className="shot">
+                  <img
+                    src="/sidang-tas/img/ai-linter.jpg"
+                    alt="AI Code Review mendeteksi infinite loop"
+                  />
+                </div>
+              </div>
             </div>
             <div className="pg">{pgText(7)}</div>
             <div className="ftr" />
           </div>
         </section>
 
-        {/* 9 KELAYAKAN MENURUT AHLI */}
+        {/* 9 HASIL PENGEMBANGAN 4/5 - MOBILE */}
         <section className={`slide${cur === 8 ? ' on' : ''}`}>
+          <div className="sl">
+            <SlideHeader />
+            <div className="ttl">Hasil Pengembangan (4/5)</div>
+            <div className="sub">Tampilan Mobile</div>
+            <div className="body">
+              <div className="phones">
+                <div className="phone">
+                  <img src="/sidang-tas/img/m-code.jpg" alt="Tampilan mobile: Code" />
+                  <span>Code</span>
+                </div>
+                <div className="phone">
+                  <img src="/sidang-tas/img/m-cpu.jpg" alt="Tampilan mobile: CPU" />
+                  <span>CPU</span>
+                </div>
+                <div className="phone">
+                  <img src="/sidang-tas/img/m-log.jpg" alt="Tampilan mobile: Log" />
+                  <span>Log</span>
+                </div>
+                <div className="pts">
+                  <div>
+                    <i>1</i>
+                    <span>
+                      <b>Responsif</b>Panel dipisah per tab: Code, CPU, Memory, Log
+                    </span>
+                  </div>
+                  <div>
+                    <i>2</i>
+                    <span>
+                      <b>Kontrol selalu terlihat</b>Load, Step, Run, Reset di bagian bawah
+                    </span>
+                  </div>
+                  <div>
+                    <i>3</i>
+                    <span>
+                      <b>PWA</b>Bisa dipasang seperti aplikasi dan dipakai offline
+                    </span>
+                  </div>
+                  <div>
+                    <i>4</i>
+                    <span>
+                      <b>Panduan Ikon Android</b>Di Buku Panduan, untuk pengguna HP
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="pg">{pgText(8)}</div>
+            <div className="ftr" />
+          </div>
+        </section>
+
+        {/* 10 HASIL PENGEMBANGAN 5/5 - PRODUK AKHIR (GABUNGAN) */}
+        <section className={`slide${cur === 9 ? ' on' : ''}`}>
+          <div className="sl">
+            <SlideHeader />
+            <div className="ttl">Hasil Pengembangan (5/5)</div>
+            <div className="sub">Produk Akhir</div>
+            <div className="body" style={{ gap: '1.2cqw' }}>
+              <div className="trio">
+                <div className="shot">
+                  <img src="/sidang-tas/img/web-full.jpg" alt="Tampilan web" />
+                  <div className="cp">
+                    <b>Web:</b> editor, eksekusi step-by-step, register &amp; memori
+                  </div>
+                </div>
+                <div className="shot">
+                  <img
+                    src="/sidang-tas/img/ai-linter.jpg"
+                    alt="AI Analyzer"
+                    style={{ objectPosition: 'center top' }}
+                  />
+                  <div className="cp">
+                    <b>AI Analyzer:</b> Linter Internal → AI Deep Scan
+                  </div>
+                </div>
+                <div className="shot">
+                  <img
+                    src="/sidang-tas/img/m-code.jpg"
+                    alt="Tampilan mobile"
+                    style={{ objectPosition: 'center top' }}
+                  />
+                  <div className="cp">
+                    <b>Mobile &amp; PWA</b>
+                  </div>
+                </div>
+              </div>
+              <div className="band">
+                <h4>Sudah termasuk perbaikan dari 7 saran validator &amp; pengguna</h4>
+                <div className="chips">
+                  <div>
+                    <i>Ahli materi</i>Label bit b7–b0 pada flag F
+                  </div>
+                  <div>
+                    <i>Ahli materi</i>Panduan input data di Memory Editor
+                  </div>
+                  <div>
+                    <i>Ahli media</i>Notifikasi Run/Step sebelum program di-Load
+                  </div>
+                  <div>
+                    <i>Dosen pengampu</i>Sintaks disesuaikan aturan Z-80
+                  </div>
+                  <div>
+                    <i>Dosen pengampu</i>Menu Export menjadi Save As
+                  </div>
+                  <div>
+                    <i>Mahasiswa</i>Panduan Ikon Tampilan Android
+                  </div>
+                  <div>
+                    <i>Mahasiswa</i>Tombol mobile berlabel, area sentuh lebih besar
+                  </div>
+                  <div>
+                    <i>Akses</i>
+                    <b>z80-simulation.web.app</b>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="pg">{pgText(9)}</div>
+            <div className="ftr" />
+          </div>
+        </section>
+
+        {/* 11 KELAYAKAN MENURUT AHLI */}
+        <section className={`slide${cur === 10 ? ' on' : ''}`}>
           <div className="sl">
             <SlideHeader />
             <div className="ttl">Kelayakan Menurut Ahli</div>
@@ -1186,13 +1296,13 @@ export const SidangTasPage: React.FC = () => {
                 </p>
               </div>
             </div>
-            <div className="pg">{pgText(8)}</div>
+            <div className="pg">{pgText(10)}</div>
             <div className="ftr" />
           </div>
         </section>
 
-        {/* 10 TANGGAPAN PENGGUNA */}
-        <section className={`slide${cur === 9 ? ' on' : ''}`}>
+        {/* 12 TANGGAPAN PENGGUNA (pembahasan disampaikan di naskah) */}
+        <section className={`slide${cur === 11 ? ' on' : ''}`}>
           <div className="sl">
             <SlideHeader />
             <div className="ttl">Tanggapan Pengguna</div>
@@ -1218,7 +1328,7 @@ export const SidangTasPage: React.FC = () => {
                   rows={[
                     ['Kemudahan Penggunaan', 88.61],
                     ['Tampilan', 88.61],
-                    ['Keber\u00ADmanfaatan', 88.33],
+                    ['Keber­manfaatan', 88.33],
                     ['Materi', 86.67],
                     ['Kemandirian Belajar', 89.17],
                   ]}
@@ -1233,74 +1343,21 @@ export const SidangTasPage: React.FC = () => {
                 </div>
                 <p>
                   Keduanya <em>Sangat Layak</em>. Sebaran mahasiswa: 20 Sangat Layak, 9 Layak, 1
-                  Tidak Layak. Angket valid (r = 0,584–0,806) dan reliabel (α = 0,944). Rerata empat
-                  sumber <em>91,51%</em>.
+                  Tidak Layak. Rerata empat sumber <em>91,51%</em>.
                 </p>
               </div>
             </div>
-            <div className="pg">{pgText(9)}</div>
+            <div className="pg">{pgText(11)}</div>
             <div className="ftr" />
           </div>
         </section>
 
-        {/* 11 PEMBAHASAN */}
-        <section className={`slide${cur === 10 ? ' on' : ''}`}>
-          <div className="sl">
-            <SlideHeader />
-            <div className="ttl">Pembahasan</div>
-            <div className="body">
-              <div className="cards">
-                <div className="nc c1">
-                  <div className="no">1</div>
-                  <div className="bx">
-                    <div className="h">Visualisasi menjadi temuan terkuat</div>
-                    <div className="t">
-                      Eksekusi, register, dan memori dinilai sangat baik oleh keempat sumber
-                      (87,50–100%).
-                    </div>
-                    <div className="why">
-                      <b>Mengapa:</b> simulasi memberi pengalaman mendekati langsung (Kerucut Edgar
-                      Dale), membuat konsep abstrak terlihat.
-                    </div>
-                  </div>
-                </div>
-                <div className="nc c2">
-                  <div className="no">2</div>
-                  <div className="bx">
-                    <div className="h">Alur penggunaan paling perlu diperjelas</div>
-                    <div className="t">
-                      Ahli media dan dosen 75%, mahasiswa 86,67–89,17%.
-                    </div>
-                    <div className="why">
-                      <b>Mengapa:</b> ahli menilai sebagai pengguna baru; sebagian mahasiswa
-                      kemungkinan memakai versi yang sudah direvisi.
-                    </div>
-                  </div>
-                </div>
-                <div className="nc c3">
-                  <div className="no">3</div>
-                  <div className="bx">
-                    <div className="h">Persepsi AI berbeda</div>
-                    <div className="t">Mahasiswa 90,83%, dosen pengampu 75%.</div>
-                    <div className="why">
-                      <b>Mengapa:</b> mahasiswa menilai manfaat langsung, dosen menilai dampak
-                      pedagogis dan risiko ketergantungan pada AI.
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="pg">{pgText(10)}</div>
-            <div className="ftr" />
-          </div>
-        </section>
-
-        {/* 12 SIMPULAN & SARAN */}
-        <section className={`slide${cur === 11 ? ' on' : ''}`}>
+        {/* 13 SIMPULAN & SARAN */}
+        <section className={`slide${cur === 12 ? ' on' : ''}`}>
           <div className="sl">
             <SlideHeader />
             <div className="ttl">Simpulan &amp; Saran</div>
-            <div className="body" style={{ gap: '1.5cqw' }}>
+            <div className="body" style={{ gap: '1.3cqw' }}>
               <div className="cards sm" style={{ marginBlock: 0 }}>
                 <div className="nc c1">
                   <div className="no">1</div>
@@ -1332,33 +1389,38 @@ export const SidangTasPage: React.FC = () => {
                 </div>
               </div>
               <div className="band">
-                <h4>Saran</h4>
+                <h4>Saran (dari keterbatasan penelitian)</h4>
               </div>
-              <div className="sar">
+              <div className="sar four">
                 <div>
-                  <b>Mahasiswa</b>
-                  Berlatih di luar jam praktikum; gunakan Linter Internal dulu, AI Deep Scan setelah
-                  mencoba memperbaiki sendiri.
+                  <b>Uji efektivitas</b>
+                  Kuasi-eksperimen dengan pretest–posttest dan kelompok pembanding.
+                  <small>Keterbatasan: hasil belajar belum diukur</small>
                 </div>
                 <div>
-                  <b>Pengembang</b>
-                  Tambah materi antarmuka (PPI 8255, PIO Z-80, seven-segment) dan tur panduan
-                  interaktif.
+                  <b>Lengkapi data angket</b>
+                  Observasi, log penggunaan fitur, dan tugas debugging tanpa AI.
+                  <small>Keterbatasan: data hanya berupa persepsi</small>
                 </div>
                 <div>
-                  <b>Peneliti selanjutnya</b>
-                  Uji efektivitas terhadap hasil belajar dengan kuasi-eksperimen, observasi, dan log
-                  penggunaan.
+                  <b>Uji ketepatan AI</b>
+                  Program uji yang kesalahannya diketahui, dinilai ahli materi.
+                  <small>Keterbatasan: akurasi AI Deep Scan belum diuji</small>
+                </div>
+                <div>
+                  <b>Libatkan pengguna lebih awal</b>
+                  Uji coba perorangan &amp; kelompok kecil; bekukan versi produk.
+                  <small>Keterbatasan: pengguna dilibatkan setelah validasi</small>
                 </div>
               </div>
             </div>
-            <div className="pg">{pgText(11)}</div>
+            <div className="pg">{pgText(12)}</div>
             <div className="ftr" />
           </div>
         </section>
 
-        {/* 13 PENUTUP */}
-        <section className={`slide close${cur === 12 ? ' on' : ''}`}>
+        {/* 14 PENUTUP */}
+        <section className={`slide close${cur === 13 ? ' on' : ''}`}>
           <div className="sl">
             <SlideHeader />
             <div className="ttl">Terima Kasih</div>

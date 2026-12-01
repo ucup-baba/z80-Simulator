@@ -88,8 +88,8 @@ service cloud.firestore {
     //     komputer ruang sidang tanpa perlu login terlebih dahulu.
     //   - Hanya admin yang boleh create, update, atau delete.
     // Assumed Data Model (sidang_tas/notes):
-    //   - notes: list (required, exact size 13) - naskah per slide
-    //   - times: list (required, exact size 13) - alokasi waktu per slide
+    //   - notes: list (required, 1-40 item) - naskah per slide
+    //   - times: list (required, sama panjang dengan notes) - alokasi waktu per slide
     //   - updatedAt: timestamp (required, == request.time)
     //   - updatedBy: string (required, max 150 chars)
     // ─────────────────────────────────────────────────────────────
@@ -97,9 +97,10 @@ service cloud.firestore {
       return d.keys().hasOnly(['notes', 'times', 'updatedAt', 'updatedBy'])
         && d.keys().hasAll(['notes', 'times', 'updatedAt', 'updatedBy'])
         && d.notes is list
-        && d.notes.size() == 13
+        && d.notes.size() >= 1
+        && d.notes.size() <= 40
         && d.times is list
-        && d.times.size() == 13
+        && d.times.size() == d.notes.size()
         && d.updatedAt == request.time
         && d.updatedBy is string
         && d.updatedBy.size() <= 150;
