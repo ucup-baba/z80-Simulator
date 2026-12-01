@@ -1425,7 +1425,15 @@ export const SidangTasPage: React.FC = () => {
             <SlideHeader />
             <div className="ttl">Terima Kasih</div>
             <p>Mohon masukan, saran, dan pertanyaan</p>
-            <div className="url">z80-simulation.web.app</div>
+            <a
+              className="url"
+              href="/?panduan"
+              target="_blank"
+              rel="noopener"
+              title="Buka Web Simulator Z-80 di tab baru"
+            >
+              z80-simulation.web.app
+            </a>
             <div className="nm">Yusuf Syaifulloh · 21501241026</div>
             <div className="ftr" />
           </div>

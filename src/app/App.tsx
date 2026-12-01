@@ -157,6 +157,9 @@ export default function App() {
   });
 
   const [showManualBook, setShowManualBook] = useState(() => {
+    // ?panduan memaksa Buku Panduan tampil seperti kunjungan pertama
+    // (dipakai oleh tautan di slide penutup /sidangTas).
+    if (new URLSearchParams(window.location.search).has('panduan')) return true;
     return !localStorage.getItem('z80sim_manual_seen');
   });
   // Bab Manual Book yang dibuka (undefined = bab pertama)

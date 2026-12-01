@@ -1134,6 +1134,17 @@
   padding: .6cqw 1.6cqw;
   border-radius: .5cqw;
 }
+.sidang-root .close a.url {
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.sidang-root .close a.url:hover,
+.sidang-root .close a.url:focus-visible {
+  background: var(--yellow);
+  color: var(--ink);
+  outline: none;
+}
 .sidang-root .close .nm {
   font-size: 1.5cqw;
   color: var(--navy);
