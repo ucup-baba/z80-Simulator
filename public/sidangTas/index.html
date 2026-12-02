@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sidang TAS Web Simulator Z-80</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Source+Serif+4:wght@700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{
+  --navy:#1E3A6E; --navy-2:#2B4F8F; --blue:#2F6FD0; --blue-t:#1F5BB5; --green:#5BA845; --green-d:#2F7A2A;
+  --amber:#E09A1A; --yellow:#FFC20E; --yellow-t:#FFF5D6; --card:#EBEEF4; --line:#D3D8E3;
+  --ink:#141A2A; --muted:#55607A; --paper:#FFFFFF; --red:#B3262D; --surround:#101A33;
+  --f-title:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Source Sans 3","Segoe UI",Roboto,Arial,sans-serif;
+  --f-serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--surround);color:var(--ink);font-family:var(--f-body);overflow:hidden}
+.app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px max(16px,env(safe-area-inset-left,0px))}
+.stage{position:relative;width:min(100%, calc((100dvh - 80px) * 16 / 9));aspect-ratio:16/9;max-width:100%}
+.app.notes-on .stage{width:min(100%, calc((100dvh - 330px) * 16 / 9))}
+.slide{position:absolute;inset:0;container-type:inline-size;background:var(--paper);overflow:hidden;display:none;border-radius:4px}
+.slide.on{display:block}
+.sl{position:absolute;inset:0;font-size:1.7cqw;line-height:1.35}
+
+/* chrome */
+.hdr{position:absolute;left:3.2cqw;top:1.8cqw;display:flex;align-items:center;gap:1cqw}
+.hdr img{width:3.8cqw;height:auto}
+.hdr .wm{border-left:.12cqw solid var(--ink);padding-left:1cqw;display:flex;flex-direction:column;line-height:1.05}
+.hdr .wm b{font-family:var(--f-serif);font-size:1.2cqw;color:var(--navy);letter-spacing:.02em}
+.hdr .wm i{font-family:var(--f-serif);font-size:.72cqw;color:var(--red);font-weight:700;margin-top:.25cqw;font-style:normal}
+.ftr{position:absolute;left:0;right:0;bottom:0;height:.75cqw;background:linear-gradient(90deg,var(--navy) 0 71%,var(--yellow) 71% 100%)}
+.pg{position:absolute;right:3.2cqw;bottom:1.6cqw;font-family:var(--f-mono);font-size:.95cqw;color:var(--muted)}
+.ttl{position:absolute;left:50%;top:4.2cqw;transform:translateX(-50%);background:var(--yellow);padding:.5cqw 2.4cqw .3cqw;
+  font-family:var(--f-title);font-weight:800;font-size:3.1cqw;letter-spacing:.02em;text-transform:uppercase;color:var(--ink);white-space:nowrap;line-height:1.15}
+.body{position:absolute;left:4.4cqw;right:4.4cqw;top:12.6cqw;bottom:4cqw;display:flex;flex-direction:column;gap:1.8cqw}
+
+.slide.on .hdr{view-transition-name:hdr}
+.slide.on .ftr{view-transition-name:ftr}
+.slide.on .ttl{view-transition-name:ttl}
+.slide.on .inti{view-transition-name:inti}
+.slide.on .c1{view-transition-name:c1}.slide.on .c2{view-transition-name:c2}.slide.on .c3{view-transition-name:c3}
+::view-transition-group(*){animation-duration:.7s;animation-timing-function:cubic-bezier(.22,.8,.2,1)}
+::view-transition-old(*),::view-transition-new(*){animation-duration:.45s;height:100%;object-fit:none;overflow:clip}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.4s}
+
+/* cover */
+.cover .sl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6cqw;text-align:center;padding:0 9cqw 2cqw}
+.cover .logo{width:10cqw}
+.cover .ttl{position:static;transform:none;font-size:2.2cqw;padding:.4cqw 2cqw .2cqw}
+.cover h1{margin:0;font-family:var(--f-body);font-weight:800;font-size:3.1cqw;line-height:1.15;color:var(--navy);text-wrap:balance}
+.cover .who{display:flex;gap:4cqw;justify-content:center;margin-top:.6cqw}
+.cover .who div{display:flex;flex-direction:column;gap:.2cqw}
+.cover .who small{font-size:1.05cqw;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.cover .who b{font-size:1.65cqw}
+.cover .inst{font-size:1.25cqw;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;font-weight:600}
+
+/* latar rows */
+.row{display:grid;grid-template-columns:7cqw 1fr auto;gap:2cqw;align-items:center;background:var(--card);padding:1.4cqw 2.2cqw;border-radius:.3cqw}
+.ico{width:6.4cqw;height:6.4cqw;border-radius:50%;background:var(--navy);display:grid;place-items:center}
+.ico svg{width:3.4cqw;height:3.4cqw}
+.row h3{margin:0 0 .3cqw;font-size:2cqw;font-weight:800}
+.row p{margin:0;font-size:1.5cqw}
+.stats{display:flex;gap:1.2cqw}
+.stat{display:flex;flex-direction:column;align-items:center;background:var(--paper);border-radius:.4cqw;padding:.5cqw 1cqw;min-width:7.4cqw}
+.stat b{font-family:var(--f-title);font-size:3cqw;font-weight:800;color:var(--navy);line-height:1;font-variant-numeric:tabular-nums}
+.stat span{font-size:.95cqw;color:var(--muted);text-align:center;line-height:1.15}
+
+/* numbered cards */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:2.4cqw;margin-block:auto}
+.nc{position:relative;padding-left:3.2cqw}
+.nc .no{position:absolute;left:0;top:0;width:6cqw;height:4.6cqw;background:var(--navy);border-radius:.6cqw;color:var(--yellow);
+  font-family:var(--f-title);font-weight:800;font-size:3cqw;display:flex;align-items:flex-start;padding:.3cqw .7cqw}
+.nc .bx{position:relative;background:var(--paper);border:.38cqw solid var(--navy);border-radius:.8cqw;padding:1.5cqw 1.7cqw;min-height:22cqw;display:flex;flex-direction:column;gap:1.1cqw;margin-left:.6cqw}
+.nc .q{font-weight:800;font-size:1.85cqw;line-height:1.25}
+.nc .a{font-weight:700;font-size:1.8cqw;color:var(--blue-t);line-height:1.25}
+.nc .t{font-weight:600;font-size:1.6cqw;line-height:1.35}
+.nc .h{font-weight:800;font-size:1.9cqw;line-height:1.2;color:var(--navy)}
+.nc .why{margin-top:auto;font-size:1.3cqw;line-height:1.3;background:var(--yellow-t);border-left:.35cqw solid var(--yellow);padding:.7cqw .9cqw}
+.cards.sm .bx{min-height:15cqw;padding:1.2cqw 1.4cqw}
+.cards.sm .t{font-size:1.4cqw}
+
+/* boxes */
+.grid6{display:grid;grid-template-columns:repeat(3,1fr);gap:2.2cqw 2.6cqw}
+.box{background:var(--card);border-radius:.6cqw;padding:1.1cqw 1.3cqw 1.5cqw;display:flex;flex-direction:column;gap:.9cqw}
+.box h4{margin:0;background:var(--yellow);text-align:center;font-size:1.85cqw;font-weight:800;padding:.4cqw;border-radius:.3cqw}
+.box ul{margin:0;padding-left:2.4cqw;display:flex;flex-direction:column;gap:.35cqw;font-size:1.6cqw}
+.band{background:var(--card);border-radius:.4cqw;overflow:hidden}
+.band h4{margin:0;background:var(--yellow);text-align:center;font-size:1.8cqw;font-weight:800;padding:.35cqw}
+.band p{margin:0;padding:.9cqw 2cqw;font-size:1.4cqw;text-align:center}
+
+/* kajian */
+.kj{display:grid;grid-template-columns:1fr 1.25fr;gap:2.6cqw;flex:1;min-height:0}
+.kj h5{margin:0 0 .9cqw;font-size:1.5cqw;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.05em}
+.pil{display:grid;grid-template-columns:1fr 1fr;gap:1cqw}
+.pil div{background:var(--card);border-left:.45cqw solid var(--navy);border-radius:.3cqw;padding:.8cqw 1cqw}
+.pil b{display:block;font-size:1.45cqw;line-height:1.2}
+.pil span{display:block;font-size:1.12cqw;color:var(--muted);line-height:1.25;margin-top:.2cqw}
+
+table.rv{border-collapse:separate;border-spacing:0;width:100%;font-size:1.3cqw;line-height:1.28}
+table.rv th{background:var(--navy);color:#fff;text-align:left;font-weight:700;padding:.7cqw 1cqw;font-size:1.3cqw}
+table.rv th:first-child{border-radius:.5cqw 0 0 0}table.rv th:last-child{border-radius:0 .5cqw 0 0}
+table.rv td{padding:.6cqw 1cqw;border-bottom:.12cqw solid var(--line);vertical-align:top}
+table.rv tbody tr:nth-child(odd) td{background:var(--card)}
+table.rv td:first-child{font-weight:700;color:var(--navy)}
+table.rv.big{font-size:1.4cqw}table.rv.big th{font-size:1.4cqw}
+
+/* ADDIE */
+.addie{display:grid;grid-template-columns:repeat(5,1fr);gap:1cqw}
+.st{position:relative;background:var(--card);border-radius:.5cqw;padding:0 0 1cqw;overflow:hidden}
+.st b{display:flex;align-items:center;gap:.6cqw;background:var(--navy);color:#fff;font-size:1.5cqw;padding:.6cqw .9cqw}
+.st b i{font-style:normal;font-family:var(--f-title);font-size:2.2cqw;color:var(--yellow);line-height:1}
+.st p{margin:.7cqw .9cqw 0;font-size:1.2cqw;line-height:1.3}
+.st:not(:last-child)::after{content:"";position:absolute;right:-.2cqw;top:1.1cqw;border:.7cqw solid transparent;border-left-color:var(--yellow)}
+.map{display:grid;grid-template-columns:1fr 2.4cqw 1fr;gap:.6cqw 0;align-items:stretch}
+.map .k{background:var(--paper);border:.15cqw solid var(--line);border-radius:.4cqw;padding:.5cqw .9cqw;font-size:1.25cqw;display:flex;align-items:center;gap:.8cqw}
+.map .k em{font-style:normal;font-family:var(--f-title);font-weight:800;font-size:2cqw;color:var(--navy);min-width:4.6cqw}
+.map .f{background:var(--navy);color:#fff;border-radius:.4cqw;padding:.5cqw .9cqw;font-size:1.25cqw;font-weight:600;display:flex;align-items:center}
+.map .ar{display:grid;place-items:center;color:var(--amber);font-weight:800;font-size:1.8cqw}
+
+/* product shots */
+.shots{display:grid;grid-template-columns:2.15fr 1fr;gap:1.6cqw;flex:1;min-height:0}
+.shot{position:relative;border-radius:.6cqw;overflow:hidden;border:.15cqw solid var(--line);background:#f6f7fa;min-height:0}
+.shot img{width:100%;height:100%;object-fit:cover;object-position:top left;display:block}
+.shot .cp{position:absolute;left:0;right:0;bottom:0;background:rgb(20 26 42 / .86);color:#fff;font-size:1.2cqw;padding:.55cqw 1cqw;line-height:1.25}
+.shot .cp b{color:var(--yellow)}
+.shots .col2{display:grid;grid-template-rows:1fr 1fr;gap:1.6cqw;min-height:0}
+.tags{display:flex;flex-wrap:wrap;gap:.6cqw}
+.tags span{background:var(--card);border-radius:2cqw;padding:.35cqw 1cqw;font-size:1.2cqw;font-weight:600}
+.tags span b{color:var(--navy)}
+
+/* charts */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:3cqw;flex:1;min-height:0}
+.duo>*{min-width:0}
+.chart{display:flex;flex-direction:column;gap:.5cqw;min-height:0}
+.chart .cap{font-size:1.45cqw;color:var(--ink);font-weight:800;display:flex;justify-content:space-between;align-items:baseline;gap:1cqw}
+.chart .cap small{font-size:1.05cqw;color:var(--muted);font-weight:600}
+.chart .cap .tot{font-family:var(--f-title);font-size:2.6cqw;color:var(--green-d);line-height:1}
+.plot{position:relative;flex:1;display:grid;grid-template-columns:3cqw 1fr;min-height:0}
+.yax{position:relative;margin-bottom:4.4cqw;margin-top:2.6cqw}
+.yax span{position:absolute;right:.6cqw;transform:translateY(50%);font-size:1.05cqw;color:var(--muted);font-variant-numeric:tabular-nums}
+.area{position:relative;display:grid;gap:1.1cqw;padding-inline:.8cqw}
+.grid{position:absolute;left:0;right:0;top:2.6cqw;bottom:4.4cqw;pointer-events:none}
+.grid i{position:absolute;left:0;right:0;border-top:.1cqw solid var(--line)}
+.grid i.base{border-top:.15cqw solid #9AA3B8}
+.grid .thr{position:absolute;left:0;right:0;border-top:.15cqw dashed var(--navy-2)}
+.yax .t82{color:var(--navy-2);font-weight:800}
+.grid .thr span{position:absolute;right:0;bottom:.2cqw;font-size:.9cqw;color:var(--navy-2);font-weight:700;background:rgb(255 255 255 / .85);padding:0 .3cqw}
+.col{display:flex;flex-direction:column;min-width:0}
+.col .bw{position:relative;flex:1;margin-top:2.6cqw}
+.col .bar{position:absolute;left:10%;right:10%;bottom:0;height:calc(var(--h) * var(--g,1) * 1%);background:var(--bc,var(--blue));transition:height .95s cubic-bezier(.22,.8,.2,1)}
+.col .v{position:absolute;left:-40%;right:-40%;text-align:center;bottom:calc(var(--h) * var(--g,1) * 1% + .4cqw);font-size:1.3cqw;font-weight:700;font-variant-numeric:tabular-nums;transition:bottom .95s cubic-bezier(.22,.8,.2,1)}
+.col .lab{height:4.4cqw;padding-top:.5cqw;text-align:center;font-size:1.05cqw;line-height:1.12;color:var(--ink)}
+.col.tot .lab{font-weight:800}
+.inti{display:grid;grid-template-columns:auto 1fr;border-radius:1.2cqw;overflow:hidden;background:var(--navy)}
+.inti .k{background:var(--yellow);display:flex;align-items:center;gap:.8cqw;padding:0 1.8cqw 0 1.2cqw;font-weight:800;font-size:1.6cqw;border-radius:0 1.2cqw 1.2cqw 0;white-space:nowrap}
+.inti .k svg{width:2.4cqw;height:2.4cqw}
+.inti p{margin:0;color:#fff;font-weight:700;font-size:1.35cqw;padding:.85cqw 1.8cqw;line-height:1.3}
+.inti p em{font-style:normal;color:var(--yellow)}
+
+/* saran */
+.sar{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4cqw}
+.sar div{background:var(--card);border-radius:.4cqw;padding:.9cqw 1.1cqw;font-size:1.3cqw;line-height:1.3}
+.sar b{display:block;color:var(--navy);font-size:1.4cqw;margin-bottom:.2cqw}
+
+/* close */
+.close .sl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.8cqw;text-align:center}
+.close .ttl{position:static;transform:none;font-size:6cqw;padding:.6cqw 3.4cqw .3cqw}
+.close p{margin:0;font-size:1.9cqw;color:var(--muted)}
+.close .url{font-family:var(--f-mono);font-size:2cqw;color:var(--navy);font-weight:700;background:var(--card);padding:.6cqw 1.6cqw;border-radius:.5cqw}
+.close .nm{font-size:1.5cqw;color:var(--navy);font-weight:700}
+
+/* controls + notes */
+.ctl{display:flex;align-items:center;gap:8px;font-family:var(--f-mono);color:#C3CBE0;font-size:13px;flex-wrap:wrap;justify-content:center}
+.ctl button{font:inherit;color:#fff;background:#22335C;border:1px solid #3B5185;border-radius:6px;padding:6px 12px;cursor:pointer;min-height:34px}
+.ctl button:hover{background:#2E4475}
+.ctl button:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.ctl .cnt{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.ctl .clk{min-width:120px;text-align:center;font-variant-numeric:tabular-nums}
+.ctl .clk.warn{color:var(--yellow)}.ctl .clk.over{color:#FF7A7A}
+.ctl .hint{opacity:.7;margin-left:8px}
+.notes{display:none;width:min(100%, calc((100dvh - 330px) * 16 / 9));min-width:min(100%,640px);background:#18264A;color:#E8ECF6;border:1px solid #3B5185;border-radius:8px;padding:10px 14px;font-size:15px;line-height:1.5}
+.notes .nh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-family:var(--f-mono);font-size:12px}
+.notes .nh b{color:var(--yellow);font-weight:500;margin-right:auto}
+.notes .nh button{font:inherit;color:#fff;background:#22335C;border:1px solid #3B5185;border-radius:6px;padding:4px 10px;cursor:pointer;min-height:28px}
+.notes .nh button:hover{background:#2E4475}
+.notes .nh button.pri{background:#2F6FD0;border-color:#2F6FD0}
+.notes .nh button:focus-visible,.notes textarea:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.notes .nstat{color:#9FB0D6}.notes .nstat.dirty{color:var(--yellow)}.notes .nstat.err{color:#FF9A9A}
+.notes .wc{color:#9FB0D6}
+.notes textarea{display:block;width:100%;height:150px;resize:vertical;background:#0F1A36;color:#E8ECF6;border:1px solid #33497A;border-radius:6px;padding:8px 10px;font:inherit;line-height:1.5}
+.app.notes-on .notes{display:block}
+
+@media (max-width:760px){
+  body{overflow:auto}
+  .app{height:auto;justify-content:flex-start;gap:16px;padding-block:16px}
+  .stage,.app.notes-on .stage{width:100%;aspect-ratio:auto;display:flex;flex-direction:column;gap:14px}
+  .slide{position:relative;inset:auto;display:block;aspect-ratio:16/9}
+  .ctl,.notes{display:none!important}
+}
+@media print{
+  @page{size:1600px 900px;margin:0}
+  html,body{height:auto;overflow:visible;background:#fff}
+  .app{display:block;padding:0}
+  .stage,.app.notes-on .stage{width:1600px;height:auto;aspect-ratio:auto}
+  .slide{position:relative;display:block;width:1600px;height:900px;border-radius:0;break-after:page;page-break-after:always}
+  .ctl,.notes{display:none!important}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="#FFC20E" stroke-width="2"/><circle cx="12" cy="12" r="1.6" fill="#fff"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2" fill="none" stroke="#fff" stroke-width="2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1" fill="#FFC20E"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 17.5h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 7v4" stroke="#FFC20E" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1E3A6E"/><path d="M12 5.5l1.9 3.9 4.3.6-3.1 3 .7 4.3L12 15.3l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill="#fff"/></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+<div class="stage" id="stage">
+
+<!-- 1 COVER -->
+<section class="slide cover" data-time="0:50" data-notes="Assalamu&#x27;alaikum warahmatullahi wabarakatuh.
+
+Selamat siang, Bapak-bapak.
+
+Sebelumnya, saya mengucapkan terima kasih kepada ketua penguji sekaligus dosen pembimbing saya, Bapak Dr. Drs. Mutaqin, M.Pd., M.T., yang telah membimbing dan mengarahkan saya sejak proses awal penyusunan skripsi hingga akhirnya saya dapat sampai pada tahap sidang skripsi siang hari ini.
+
+Selanjutnya, saya juga mengucapkan terima kasih kepada Bapak Dr. Ir. Drs. Totok Heru Tri Maryadi M.Pd., selaku penguji utama serta Bapak Deny Budi Hertanto, S.Si., M.Kom. selaku sekretaris penguji, yang telah berkenan meluangkan waktu dan hadir untuk menguji serta memberikan masukan terhadap skripsi saya.
+
+Izin, Bapak, pada kesempatan ini saya akan mempresentasikan hasil Tugas Akhir Skripsi saya yang berjudul:
+
+&quot;Pengembangan Web Simulator Z-80 Terintegrasi Asisten Kecerdasan Buatan sebagai Media Pembelajaran pada Mata Kuliah Sistem Mikroprosesor &quot;
+
+Baik, Bapak, saya akan memulai presentasi."><div class="sl">
+  <img class="logo" src="/sidangTas/img/logo.png" alt="Logo Universitas Negeri Yogyakarta">
+  <div class="ttl">Ujian Akhir Tugas Akhir Skripsi</div>
+  <h1>Pengembangan Web Simulator Z&#8209;80 Terintegrasi Asisten Kecerdasan Buatan sebagai Media Pembelajaran pada Mata Kuliah Sistem Mikroprosesor</h1>
+  <div class="who">
+    <div><small>Disusun oleh</small><b>Yusuf Syaifulloh</b><span>NIM 21501241026</span></div>
+    <div><small>Dosen pembimbing</small><b>Dr. Drs. Mutaqin, M.Pd., M.T.</b><span>NIP 19640405 199001 1 001</span></div>
+  </div>
+  <div class="inst">Pendidikan Teknik Elektro · Fakultas Teknik · Universitas Negeri Yogyakarta · 2026</div>
+  <div class="ftr"></div>
+</div></section>
+
+<!-- 2 LATAR -->
+<section class="slide" data-time="1:05" data-notes="Mata kuliah Sistem Mikroprosesor punya tantangan tersendiri. Banyak yang dipelajari tidak terlihat secara langsung, seperti isi register, flag, memori, dan stack, sehingga mahasiswa perlu banyak mencoba sendiri. Di Prodi PTE, mikroprosesor yang dipelajari dan dipraktikkan salah satunya adalah Z-80, dengan trainer MPF-1.
+
+Di sinilah kendalanya. Kit MPF-1 di laboratorium jumlahnya terbatas, sehingga mahasiswa harus bergantian. Alternatifnya dengan menggunakan simulator, tetapi simulator Z-80 yang dipakai sekarang berbasis desktop, versinya trial, dan hanya berjalan di Windows. Akibatnya, mahasiswa sulit berlatih di luar laboratorium.
+
+Untuk memastikan masalah ini memang dialami mahasiswa, pada bulan april 2026 saya menyebar angket ke 30 mahasiswa angkatan 2024. Hasilnya cukup jelas. 94 persen terganggu dengan batas waktu trial. 83 persen kesulitan mencari letak kesalahan di kode mereka sendiri. 70 persen tidak bisa berlatih di luar lab. Dan hampir semuanya, 97 persen, ingin simulator yang gratis dan tidak perlu diinstal.
+
+Dari situ saya melihat ada yang belum tersedia: simulator Z-80 berbasis web yang sekaligus bisa membantu mahasiswa menemukan kesalahan kodenya."><div class="sl">
+  <!--HDR-->
+  <div class="ttl">Latar Belakang</div>
+  <div class="body" style="gap:1.5cqw">
+    <div class="row"><div class="ico"><svg><use href="#i-target"/></svg></div>
+      <div><h3>Ideal</h3><p>Sistem Mikroprosesor membutuhkan praktik intensif agar mahasiswa memahami eksekusi instruksi, register, memori, dan stack, serta bisa berlatih mandiri di luar laboratorium.</p></div><div></div></div>
+    <div class="row"><div class="ico"><svg><use href="#i-clip"/></svg></div>
+      <div><h3>Kondisi Lapangan</h3><p>Simulator Z-80 yang dipakai berbasis desktop, berlisensi <i>trial</i>, dan hanya berjalan di Windows. Angket 30 mahasiswa PTE angkatan 2024:</p></div>
+      <div class="stats">
+        <div class="stat"><b data-c="94" data-s="%">94%</b><span>terganggu batas trial</span></div>
+        <div class="stat"><b data-c="83" data-s="%">83%</b><span>sulit cari kesalahan kode</span></div>
+        <div class="stat"><b data-c="70" data-s="%">70%</b><span>tak bisa latihan di luar lab</span></div>
+      </div></div>
+    <div class="row"><div class="ico"><svg><use href="#i-bulb"/></svg></div>
+      <div><h3>Kesenjangan</h3><p>Belum tersedia simulator Z-80 berbasis web dengan asisten AI yang memberi umpan balik atas kode Assembly untuk belajar mandiri.</p></div>
+      <div class="stats"><div class="stat"><b data-c="97" data-s="%">97%</b><span>butuh simulator gratis tanpa instalasi</span></div><div class="stat"><b data-c="100" data-s="%">100%</b><span>butuh panduan &amp; asisten AI</span></div></div></div>
+  </div>
+  <div class="pg"></div><div class="ftr"></div>
+</div></section>
+
+<!-- 3 RUMUSAN -->
+<section class="slide" data-time="0:15" data-notes="Dari situ, ada tiga hal yang ingin saya jawab. Pertama, bagaimana proses mengembangkan simulatornya. Kedua, apakah simulator ini layak menurut ahli materi dan ahli media. Dan ketiga, bagaimana tanggapan orang yang benar-benar memakainya, yaitu dosen pengampu dan mahasiswa."><div class="sl">
+  <!--HDR-->
+  <div class="ttl">Rumusan &amp; Tujuan</div>
+  <div class="body">
+    <div class="cards">
+      <div class="nc c1"><div class="no">01</div><div class="bx"><div class="q">Bagaimana proses pengembangan Web Simulator Z-80 terintegrasi asisten kecerdasan buatan?</div><div class="a">Mendeskripsikan proses pengembangan media dengan model ADDIE.</div></div></div>
+      <div class="nc c2"><div class="no">02</div><div class="bx"><div class="q">Bagaimana kelayakan media berdasarkan penilaian ahli materi dan ahli media?</div><div class="a">Mengetahui tingkat kelayakan media berdasarkan validasi ahli materi dan ahli media.</div></div></div>
+      <div class="nc c3"><div class="no">03</div><div class="bx"><div class="q">Bagaimana tanggapan pengguna, yaitu dosen pengampu dan mahasiswa, terhadap media?</div><div class="a">Mengetahui tanggapan dosen pengampu dan mahasiswa terhadap media.</div></div></div>
+    </div>
+  </div>
+  <div class="pg"></div><div class="ftr"></div>
+</div></section>
+
+<!-- 4 KAJIAN -->
+<section class="slide" data-time="1:20" data-notes="Landasan teorinya ada enam.
+
+Pertama, media pembelajaran. Menurut Silahuddin (2022) dan Nurfadhillah (2021), media berfungsi menarik perhatian, membangkitkan sikap, memperjelas pemahaman, dan membantu yang kesulitan memahami teks. Dalam Kerucut Pengalaman Edgar Dale, simulasi dekat dengan pengalaman langsung, jadi cocok untuk konsep abstrak. Kelayakannya saya nilai dari aspek materi, media, dan pengguna, mengacu pada Walker dan Hess dalam Arsyad (2017).
+
+Kedua, web simulator. Chon dan kawan-kawan (2018) serta Wahyudi dan Sabara (2022) menunjukkan simulator web bisa meniru praktik nyata tanpa instalasi dan tanpa alat laboratorium yang mahal.
+
+Ketiga, Sistem Mikroprosesor. Z-80 adalah mikroprosesor 8-bit dengan 158 instruksi (Zilog, 2016) yang tepat untuk pemula (Fathia dkk., 2018). Tantangannya, menurut Permata dan Irwanto (2022): konsep abstrak, kit MPF-1 terbatas, dan debugging sulit.
+
+Keempat, kecerdasan buatan. menyebut AI memberi umpan balik yang cepat dan personal, tetapi Firdaus dkk. (2025) mengingatkan risiko ketergantungan. Karena itu AI di sini saya posisikan sebagai pendamping.
+
+Kelima, aplikasi web modern: interaktif dan lintas perangkat (Fasa dan Purwanti, 2023), dan dengan PWA bisa dipakai tanpa internet.
+
+Keenam, kemandirian belajar. Tsusayya dkk. (2023) dan Afrida dkk. (2025) menjelaskan self-regulated learning sebagai kemampuan merencanakan, melaksanakan, dan merefleksikan belajar, yang didukung media dengan umpan balik langsung."><div class="sl">
+  <!--HDR-->
+  <div class="ttl">Kajian Teori &amp; Penelitian Relevan</div>
+  <div class="body" style="gap:1.4cqw">
+    <div class="kj">
+      <div>
+        <h5>Enam pilar kajian teori</h5>
+        <div class="pil">
+          <div><b>Media Pembelajaran</b><span>Kerucut Pengalaman Edgar Dale: simulasi mendekati pengalaman langsung</span></div>
+          <div><b>Web Simulator</b><span>Tanpa instalasi, lintas sistem operasi dan perangkat</span></div>
+          <div><b>Mikroprosesor Z-80</b><span>Materi inti RPS di PTE; simulator mencakup Pertemuan 1–5</span></div>
+          <div><b>AI dalam Pembelajaran</b><span>Umpan balik kontekstual dan penjelas konsep</span></div>
+          <div><b>Aplikasi Web Modern</b><span>Single-page app, responsif, Progressive Web App</span></div>
+          <div><b>Kemandirian Belajar</b><span>Siklus SRL Zimmerman: perencanaan, kinerja, refleksi</span></div>
+        </div>
+      </div>
+      <div>
+        <h5>Penelitian relevan (4 dari 8)</h5>
+        <table class="rv">
+          <thead><tr><th style="width:27%">Peneliti</th><th>Hasil utama</th><th style="width:30%">Relevansi</th></tr></thead>
+          <tbody>
+            <tr><td>Wahyudi &amp; Sabara (2022)</td><td>Media simulasi Wokwi model ADDIE sangat valid dan praktis</td><td>Simulator + ADDIE</td></tr>
+            <tr><td>Sahari &amp; Mahyudi (2022)</td><td>Z-80 cocok untuk pengenalan konsep mikroprosesor</td><td>Pemilihan Z-80</td></tr>
+            <tr><td>Budiarto et al. (2023)</td><td>Simulator digital meningkatkan kemandirian belajar</td><td>Simulator dan SRL</td></tr>
+            <tr><td>Kamil et al. (2025)</td><td>AI sebagai pemberi umpan balik dan penjelas konsep</td><td>AI sebagai asisten</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="inti"><div class="k"><svg><use href="#i-star"/></svg>Posisi Penelitian</div><p>Penelitian terdahulu menguji simulator atau AI secara terpisah. Penelitian ini memadukan <em>simulator Z-80 berbasis web</em> dengan <em>umpan balik AI dua tahap</em> untuk mendukung belajar mandiri.</p></div>
+  </div>
+  <div class="pg"></div><div class="ftr"></div>
+</div></section>
+
+<!-- 5 METODE -->
+<section class="slide" data-time="0:50" data-notes="Penelitian ini R&amp;D dengan model ADDIE dari Branch (2009). Produknya diuji oleh dua ahli materi dan dua ahli media, serta melibatkan satu dosen pengampu dan 30 mahasiswa PTE sebagai responden uji coba.
+
+Tempatnya di Prodi Pendidikan Teknik Elektro FT UNY, dari April sampai Oktober 2026: analisis kebutuhan April, validasi instrumen 7 Juli, validasi ahli dan revisi Agustus sampai September, respons pengguna Agustus sampai awal Oktober, lalu analisis data Oktober.
+
+Instrumennya empat angket Likert empat pilihan, total 57 butir, divalidasi melalui expert judgment oleh Prof. Dr. Edy Supriyadi. Angket mahasiswa juga diuji statistik: r hitung 0,584 sampai 0,806, lebih besar dari r tabel 0,361, jadi semua butir valid, dan Cronbach&#x27;s Alpha 0,944, sangat reliabel. Produk dinyatakan sangat layak bila nilainya di atas 82 persen."><div class="sl">
+  <!--HDR-->
+  <div class="ttl">Metode Penelitian</div>
+  <div class="body" style="justify-content:center">
+    <div class="grid6">
+      <div class="box"><h4>Jenis Penelitian</h4><ul><li>Research and Development (R&amp;D)</li><li>Model ADDIE (Branch, 2009)</li></ul></div>
+      <div class="box"><h4>Subjek</h4><ul><li>2 ahli materi, 2 ahli media</li><li>1 dosen pengampu</li><li>30 mahasiswa PTE</li></ul></div>
+      <div class="box"><h4>Tempat</h4><ul><li>Prodi Pendidikan Teknik Elektro FT UNY</li><li>Mata kuliah Sistem Mikroprosesor</li></ul></div>
+      <div class="box"><h4>Instrumen</h4><ul><li>Angket validasi ahli</li><li>Angket respons pengguna</li><li>Likert 4 pilihan, 57 butir</li></ul></div>
+      <div class="box"><h4>Analisis Data</h4><ul><li>Deskriptif kuantitatif</li><li>Sangat Layak jika &gt; 82%</li><li>Cronbach's Alpha</li></ul></div>
+      <div class="box"><h4>Validitas Instrumen</h4><ul><li>Expert judgment</li><li>Validitas butir (r hitung)</li><li>Reliabilitas angket mahasiswa</li></ul></div>
+    </div>
+  </div>
+  <div class="pg"></div><div class="ftr"></div>
+</div></section>
+
+<!-- 6 HASIL PENGEMBANGAN 1 -->
+<section class="slide" data-time="0:45" data-notes="Sekarang masuk ke hasil, mulai dari pertanyaan pertama.
+
+Saya mengikuti lima tahap ADDIE. Yang paling menentukan justru tahap analisis, karena setiap fitur saya buat untuk menjawab satu temuan dari angket tadi. Mahasiswa sulit mencari kesalahan kode, maka saya buat AI Code Review. Mereka terganggu versi trial, maka simulatornya gratis tanpa batas waktu. Mereka tidak bisa latihan di luar lab, maka tampilannya bisa dibuka di HP dan bisa dipasang seperti aplikasi. Jadi tidak ada fitur yang muncul hanya karena terlihat menarik.
+
+Setelah itu ada desain, pembuatan, uji coba ke pengguna, dan evaluasi. Evaluasinya berjalan di setiap tahap, dan totalnya menghasilkan tujuh perbaikan, yang akan saya tunjukkan di akhir bagian hasil ini."><div class="sl">
+  <!--HDR-->
+  <div class="ttl">Hasil Pengembangan (1/2)</div>
+  <div class="body" style="gap:1.6cqw">
+    <div class="addie">
+      <div class="st"><b><i>A</i>Analysis</b><p>Angket kebutuhan 30 mahasiswa, analisis materi RPS Pertemuan 1–5</p></div>
+      <div class="st"><b><i>D</i>Design</b><p>Rancangan antarmuka, alur belajar, umpan balik AI, dan mobile</p></div>
+      <div class="st"><b><i>D</i>Develop</b><p>Membangun produk, validasi 2 ahli materi dan 2 ahli media</p></div>
+      <div class="st"><b><i>I</i>Implement</b><p>Uji coba kepada 1 dosen pengampu dan 30 mahasiswa</p></div>
+      <div class="st"><b><i>E</i>Evaluate</b><p>Evaluasi formatif tiap tahap, menghasilkan 7 perbaikan</p></div>
+    </div>
+    <div class="map">
+      <div class="k"><em>83%</em>sulit menemukan kesalahan logika kode</div><div class="ar">→</div><div class="f">AI Code Review dua tahap: Engine Linter Internal + AI Deep Scan</div>
+      <div class="k"><em>94%</em>terganggu batasan simulator versi trial</div><div class="ar">→</div><div class="f">Simulator web gratis tanpa batas waktu penggunaan</div>
+      <div class="k"><em>70%</em>tidak dapat berlatih di luar laboratorium</div><div class="ar">→</div><div class="f">Tampilan responsif komputer dan ponsel, dukungan PWA</div>
+      <div class="k"><em>100%</em>butuh panduan materi dan asisten AI</div><div class="ar">→</div><div class="f">Panel Materi Dasar, Buku Panduan, dan AI dalam satu aplikasi</div>
+      <div class="k"><em>97%</em>butuh simulator gratis tanpa instalasi</div><div class="ar">→</div><div class="f">Akses lewat peramban: z80-simulation.web.app</div>
+    </div>
+  </div>
+  <div class="pg"></div><div class="ftr"></div>
+</div></section>
+
+<!-- 7 HASIL PENGEMBANGAN 2 -->
+<section class="slide" data-time="1:35" data-notes="[Web]
+Ini tampilan lengkapnya di komputer, semuanya dalam satu layar.
+
+Di kiri, mahasiswa menulis kode Assembly di editor, menekan Load, lalu menjalankannya sekaligus dengan Run atau satu instruksi demi satu instruksi dengan Step. Di kanan, CPU State langsung menampilkan isi register utama dan alternatif, flag sampai ke tiap bitnya, serta jumlah siklus dan instruksi. Di bawah ada Execution Log yang mencatat setiap instruksi yang sudah dijalankan.
+
+Jadi setiap satu instruksi dijalankan, mahasiswa bisa melihat apa yang berubah. Selain itu, di tab atas ada Memory Editor, Watch, dan Stack.
+
+[AI Analyzer]
+Fitur berikutnya AI Analyzer, yang bekerja dua tahap.
+
+Tahap pertama Engine Linter Internal, yang berjalan langsung di browser tanpa internet. Contohnya di layar ini: programnya lupa mengurangi counter, sehingga linter langsung menandai infinite loop, memberi skor kesehatan kode, dan memberi saran perbaikan, misalnya memakai DJNZ.
+
+Kalau mahasiswa masih bingung, barulah ia bisa menekan Deep Scan. Kode dikirim ke Gemini API, dan mahasiswa mendapat penjelasan dalam bahasa Indonesia: apa yang salah, mengapa, dan bagaimana memperbaikinya. Urutan ini sengaja saya buat supaya mahasiswa berpikir dulu, tidak langsung bertanya ke AI.
+
+[Mobile]
+Fitur ketiga, tampilan di HP. Karena 70 persen mahasiswa tidak bisa berlatih di luar laboratorium, tampilannya saya buat responsif.
+
+Di HP, panel dipisah menjadi Code, CPU, Memory, dan Log yang dipilih dari navigasi bawah, sementara tombol Load, Step, dan Run selalu terlihat. Simulator ini juga bisa dipasang seperti aplikasi lewat PWA, sehingga tetap bisa dipakai tanpa internet, kecuali untuk AI Deep Scan."><div class="sl">
+  <!--HDR-->
+  <div class="ttl">Hasil Pengembangan (2/2)</div>
+  <div class="body" style="gap:1.3cqw">
+    <div class="shots">
+      <div class="shot"><img src="/sidangTas/img/ui.jpg" alt="Tampilan utama Web Simulator Z-80 di komputer"><div class="cp"><b>Satu layar:</b> editor Assembly, Load/Step/Run, CPU State dengan label bit flag b7–b0, Memory Viewer</div></div>
+      <div class="col2">
+        <div class="shot"><img src="/sidangTas/img/ai.jpg" alt="AI Code Review" style="object-position:center top"><div class="cp"><b>AI Code Review:</b> Linter Internal (offline) → AI Deep Scan (opsional)</div></div>
+        <div class="shot"><img src="/sidangTas/img/mobile.jpg" alt="Tampilan mobile" style="object-position:center top"><div class="cp"><b>Mobile &amp; PWA:</b> Code, CPU, Memory, Log</div></div>
+      </div>
+    </div>
+    <div class="tags"><span>Memory Editor</span><span>Stack Viewer</span><span>Diagram aliran data CPU</span><span>Panel Materi Dasar P1–P5</span><span>Buku Panduan</span><span>Save As &amp; Import</span><span><b>z80-simulation.web.app</b></span></div>
+  </div>
+  <div class="pg"></div><div class="ftr"></div>
+</div></section>
+
+<!-- 8 REVISI -->
+<section class="slide" data-time="0:45" data-notes="Jadi, inilah produk akhirnya: tampilan web, AI Analyzer, dan tampilan mobile dalam satu aplikasi, yang bisa dibuka di z80-simulation.web.app.
+
+Perlu saya sampaikan, produk yang Bapak lihat ini sudah termasuk perbaikan dari tujuh saran validator dan pengguna. Dari ahli materi, flag diberi label bit b7 sampai b0 dan ditambah panduan input data di Memory Editor. Dari ahli media, muncul notifikasi kalau Run atau Step ditekan padahal program belum di-Load. Dari dosen pengampu, aturan penulisan kode disesuaikan dengan sintaks Z-80 yang diajarkan di kelas, dan menu Export diganti Save As. Dan dari mahasiswa, ditambahkan panduan ikon untuk tampilan Android, serta tombol di HP diberi label dan area sentuhnya diperbesar."><div class="sl">
+  <!--HDR-->
+  <div class="ttl">Revisi Produk</div>
+  <div class="body" style="justify-content:center">
+    <table class="rv big">
+      <thead><tr><th style="width:15%">Sumber</th><th style="width:37%">Saran</th><th>Revisi yang dilakukan</th></tr></thead>
+      <tbody>
+        <tr><td>Ahli Materi 1</td><td>Penanda bit 0–7 pada register flag F</td><td>Label bit b7–b0 pada setiap flag dan nilai heksadesimal F ditampilkan</td></tr>
+        <tr><td>Ahli Materi 1</td><td>Panduan input data langsung di Memory Editor</td><td>Langkah input data di Memory Editor ditambahkan ke Buku Panduan</td></tr>
+        <tr><td>Ahli Media 1</td><td>Petunjuk dalam aplikasi saat eksekusi sebelum program dimuat</td><td>Notifikasi pop-up saat Run atau Step ditekan sebelum program dimuat</td></tr>
+        <tr><td>Dosen Pengampu</td><td>Sintaks program sesuai aturan Z-80</td><td>Parser diperbaiki: operand 8-bit, ORG, label, jangkauan JR/DJNZ, pengalamatan terindeks</td></tr>
+        <tr><td>Dosen Pengampu</td><td>Menu Export diganti Save</td><td>Menjadi Save As dengan pilihan lokasi penyimpanan</td></tr>
+        <tr><td>Mahasiswa</td><td>Panduan ikon untuk tampilan Android</td><td>Bab Panduan Ikon Tampilan Android di Buku Panduan</td></tr>
+        <tr><td>Mahasiswa</td><td>Optimalkan tampilan visual</td><td>Tombol mobile diberi label, area sentuh diperbesar, halaman aktif diperjelas</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pg"></div><div class="ftr"></div>
+</div></section>
+
+<!-- 9 KELAYAKAN AHLI -->
+<section class="slide" data-chart data-time="0:30" data-notes="Pertanyaan kedua, layak atau tidak.
+
+Ahli materi memberi 99,11 persen. Hanya satu butir yang belum penuh, soal perubahan flag, dan itu sudah saya perbaiki. Ahli media memberi 89,06 persen. Keduanya masuk kategori sangat layak.
+
+Tapi ada satu batang kuning di sini, kemudahan penggunaan, 75 persen. Catatan ahli media, petunjuk penggunaannya belum muncul langsung di dalam aplikasi. Ini saya terima sebagai catatan penting, dan akan saya bahas bersama tanggapan pengguna."><div class="sl">
+  <!--HDR-->
+  <div class="ttl">Kelayakan Menurut Ahli</div>
+  <div class="body" style="gap:1.4cqw">
+    <div class="duo">
+      <div class="chart" data-color="blue" data-rows='[["Kesesuaian Materi",100],["Kebenaran Isi",95.83],["Kedalaman Materi",100],["Aspek Pembelajaran",100],["Bahasa",100]]' data-total="99.11"><div class="cap"><span>Ahli Materi <small>2 validator · 14 butir</small></span><span class="tot">99,11%</span></div></div>
+      <div class="chart" data-color="blue" data-rows='[["Tampilan",90.63],["Pemrograman",91.67],["Kemudahan Penggunaan",75],["Kualitas Teknis",95.83],["Aksesibilitas",91.67]]' data-total="89.06"><div class="cap"><span>Ahli Media <small>2 validator · 16 butir</small></span><span class="tot">89,06%</span></div></div>
+    </div>
+    <div class="inti"><div class="k"><svg><use href="#i-star"/></svg>Inti Hasil</div><p>Keduanya <em>Sangat Layak</em> (&gt; 82%). Aspek terendah: kemudahan penggunaan (75%, Layak), karena petunjuk belum muncul langsung di dalam aplikasi.</p></div>
+  </div>
+  <div class="pg"></div><div class="ftr"></div>
+</div></section>
+
+<!-- 10 TANGGAPAN -->
+<section class="slide" data-chart data-time="0:30" data-notes="Pertanyaan ketiga, tanggapan pengguna.
+
+Dosen pengampu memberi 89,58 persen, dan yang mendapat nilai penuh adalah kebermanfaatannya untuk pembelajaran. Mahasiswa memberi 88,28 persen, dan yang paling tinggi justru kemandirian belajar, yang memang jadi tujuan awal saya.
+
+Kalau dilihat per orang, 20 mahasiswa menilai sangat layak, 9 layak, dan 1 tidak layak. Kalau keempat sumber dirata-rata, hasilnya 91,51 persen."><div class="sl">
+  <!--HDR-->
+  <div class="ttl">Tanggapan Pengguna</div>
+  <div class="body" style="gap:1.4cqw">
+    <div class="duo">
+      <div class="chart" data-color="green" data-rows='[["Kebermanfaatan Pembelajaran",100],["Kualitas Materi &amp; Fitur",83.33],["Aksesibilitas &amp; Kepraktisan",91.67],["Penerimaan Keseluruhan",83.33]]' data-total="89.58"><div class="cap"><span>Dosen Pengampu <small>1 dosen · 12 butir</small></span><span class="tot">89,58%</span></div></div>
+      <div class="chart" data-color="green" data-rows='[["Kemudahan Penggunaan",88.61],["Tampilan",88.61],["Keber&shy;manfaatan",88.33],["Materi",86.67],["Kemandirian Belajar",89.17]]' data-total="88.28"><div class="cap"><span>Mahasiswa <small>30 mahasiswa · 15 butir</small></span><span class="tot">88,28%</span></div></div>
+    </div>
+    <div class="inti"><div class="k"><svg><use href="#i-star"/></svg>Inti Hasil</div><p>Keduanya <em>Sangat Layak</em>. Sebaran mahasiswa: 20 Sangat Layak, 9 Layak, 1 Tidak Layak. Angket valid (r = 0,584–0,806) dan reliabel (α = 0,944). Rerata empat sumber <em>91,51%</em>.</p></div>
+  </div>
+  <div class="pg"></div><div class="ftr"></div>
+</div></section>
+
+<!-- 11 PEMBAHASAN -->
+<section class="slide" data-time="0:50" data-notes="Kalau penilaian keempat sumber ini dibandingkan pada fitur yang sama, ada tiga hal yang bisa saya bahas.
+
+Pertama, soal visualisasi, semuanya sepakat bagus: ahli, dosen, dan mahasiswa. Ini temuan paling kuat, dan sejalan dengan Kerucut Pengalaman Edgar Dale tadi: konsep yang abstrak lebih mudah dipahami kalau bisa dilihat.
+
+Kedua, soal alur penggunaan. Ahli media dan dosen memberi 75 persen, sementara mahasiswa sekitar 87 sampai 89 persen. Menurut saya, ahli menilai dari kacamata orang yang baru pertama kali membuka, sedangkan sebagian mahasiswa sudah memakai versi yang direvisi. Tapi arahnya sama: bagian inilah yang paling perlu diperjelas.
+
+Ketiga, soal AI. Mahasiswa memberi 90,83 persen, dosen 75 persen. Mahasiswa merasakan manfaatnya langsung, kesalahan lebih cepat ditemukan. Dosen lebih hati-hati karena khawatir mahasiswa jadi bergantung. Kekhawatiran itu wajar, karena penelitian ini memang belum mengukur apakah mahasiswa jadi lebih paham; yang saya ukur baru tanggapan mereka."><div class="sl">
+  <!--HDR-->
+  <div class="ttl">Pembahasan</div>
+  <div class="body">
+    <div class="cards">
+      <div class="nc c1"><div class="no">1</div><div class="bx"><div class="h">Visualisasi menjadi temuan terkuat</div><div class="t">Eksekusi, register, dan memori dinilai sangat baik oleh keempat sumber (87,50–100%).</div><div class="why"><b>Mengapa:</b> simulasi memberi pengalaman mendekati langsung (Kerucut Edgar Dale), membuat konsep abstrak terlihat.</div></div></div>
+      <div class="nc c2"><div class="no">2</div><div class="bx"><div class="h">Alur penggunaan paling perlu diperjelas</div><div class="t">Ahli media dan dosen 75%, mahasiswa 86,67–89,17%.</div><div class="why"><b>Mengapa:</b> ahli menilai sebagai pengguna baru; sebagian mahasiswa kemungkinan memakai versi yang sudah direvisi.</div></div></div>
+      <div class="nc c3"><div class="no">3</div><div class="bx"><div class="h">Persepsi AI berbeda</div><div class="t">Mahasiswa 90,83%, dosen pengampu 75%.</div><div class="why"><b>Mengapa:</b> mahasiswa menilai manfaat langsung, dosen menilai dampak pedagogis dan risiko ketergantungan pada AI.</div></div></div>
+    </div>
+  </div>
+  <div class="pg"></div><div class="ftr"></div>
+</div></section>
+
+<!-- 12 SIMPULAN & SARAN -->
+<section class="slide" data-time="1:00" data-notes="Jadi, untuk menjawab tiga pertanyaan tadi. Simulator ini berhasil dikembangkan lewat lima tahap ADDIE, dengan tujuh perbaikan. Menurut ahli materi dan ahli media, simulator ini sangat layak. Dan dosen serta mahasiswa menanggapinya dengan sangat baik, terutama untuk belajar mandiri.
+
+Sarannya saya ambil dari keterbatasan penelitian ini. Pertama, hasil belajar belum diukur, jadi perlu kuasi-eksperimen dengan pretest, posttest, dan kelompok pembanding. Kedua, datanya baru persepsi dari angket, jadi perlu dilengkapi observasi, log penggunaan, dan tugas debugging tanpa AI. Ketiga, ketepatan AI Deep Scan belum diuji, jadi perlu diuji dengan program yang kesalahannya sudah diketahui dan dinilai ahli materi. Keempat, pengguna baru dilibatkan setelah validasi ahli, jadi sebaiknya ada uji coba perorangan dan kelompok kecil lebih awal, dengan versi produk yang dibekukan.
+
+Selain itu, instrumen sebaiknya memuat pernyataan positif dan negatif, kesepakatan antarpenilai dihitung misalnya dengan Aiken&#x27;s V, dan riwayat responden menempuh mata kuliah ikut didata."><div class="sl">
+  <!--HDR-->
+  <div class="ttl">Simpulan &amp; Saran</div>
+  <div class="body" style="gap:1.5cqw">
+    <div class="cards sm" style="margin-block:0">
+      <div class="nc c1"><div class="no">1</div><div class="bx"><div class="t">Dikembangkan melalui <b>lima tahap ADDIE</b> menjadi simulator web dengan editor, eksekusi step-by-step, visualisasi register dan memori, Panel Materi, dan AI dua tahap; evaluasi menghasilkan tujuh perbaikan.</div></div></div>
+      <div class="nc c2"><div class="no">2</div><div class="bx"><div class="t"><b>Sangat layak</b> menurut ahli materi (99,11%) dan ahli media (89,06%). Kemudahan penggunaan paling perlu ditingkatkan.</div></div></div>
+      <div class="nc c3"><div class="no">3</div><div class="bx"><div class="t">Tanggapan <b>sangat baik</b>: dosen 89,58% dan mahasiswa 88,28%. Paling membantu kemandirian belajar; panduan materi dapat diperkaya.</div></div></div>
+    </div>
+    <div class="band"><h4>Saran</h4></div>
+    <div class="sar">
+      <div><b>Mahasiswa</b>Berlatih di luar jam praktikum; gunakan Linter Internal dulu, AI Deep Scan setelah mencoba memperbaiki sendiri.</div>
+      <div><b>Pengembang</b>Tambah materi antarmuka (PPI 8255, PIO Z-80, seven-segment) dan tur panduan interaktif.</div>
+      <div><b>Peneliti selanjutnya</b>Uji efektivitas terhadap hasil belajar dengan kuasi-eksperimen, observasi, dan log penggunaan.</div>
+    </div>
+  </div>
+  <div class="pg"></div><div class="ftr"></div>
+</div></section>
+
+<!-- 13 PENUTUP -->
+<section class="slide close" data-time="0:10" data-notes="Itu yang bisa saya sampaikan. Terima kasih atas perhatiannya, Bapak"><div class="sl">
+  <!--HDR-->
+  <div class="ttl">Terima Kasih</div>
+  <p>Mohon masukan, saran, dan pertanyaan</p>
+  <div class="url">z80-simulation.web.app</div>
+  <div class="nm">Yusuf Syaifulloh · 21501241026</div>
+  <div class="ftr"></div>
+</div></section>
+
+</div>
+<nav class="ctl" aria-label="Navigasi slide">
+  <button id="prev" type="button" aria-label="Slide sebelumnya">←</button>
+  <span class="cnt" id="cnt">1 / 13</span>
+  <button id="next" type="button" aria-label="Slide berikutnya">→</button>
+  <button id="fs" type="button">Layar penuh</button>
+  <button id="nt" type="button">Naskah (N)</button>
+  <span class="clk" id="clk" title="Klik untuk reset">10:25</span>
+  <span class="hint">← → spasi · N naskah · T timer · Ctrl+S simpan</span>
+</nav>
+<div class="notes" id="notes">
+  <div class="nh">
+    <b id="nlabel">Slide 1</b>
+    <span class="wc" id="nwc"></span>
+    <span class="nstat" id="nst" aria-live="polite"></span>
+    <button type="button" id="nsave" class="pri">Simpan</button>
+    <button type="button" id="ndl">Unduh .txt</button>
+    <button type="button" id="nreset" title="Kembalikan naskah slide ini ke versi awal">Reset slide</button>
+  </div>
+  <textarea id="ntext" aria-label="Naskah slide ini" spellcheck="false"></textarea>
+</div>
+</div>
+
+<script>
+(function(){
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isPrint=matchMedia('print').matches;
+  const fmt=(v,d)=>v.toFixed(d).replace('.',',');
+  const HDR='<div class="hdr"><img src="/sidangTas/img/logo.png" alt=""><div class="wm"><b>UNIVERSITAS NEGERI YOGYAKARTA</b><i>Pendidikan Teknik Elektro · Fakultas Teknik</i></div></div>';
+  const slides=[...document.querySelectorAll('.slide')];
+  slides.forEach((s,i)=>{
+    s.innerHTML=s.innerHTML.replace('<!--HDR-->',HDR);
+    const pg=s.querySelector('.pg');if(pg)pg.textContent=String(i+1).padStart(2,'0')+' / '+slides.length;
+  });
+
+  const COLORS={blue:['#2F6FD0','#1E3A6E'],green:['#5BA845','#2F7A2A']};
+  document.querySelectorAll('.chart').forEach(ch=>{
+    const rows=JSON.parse(ch.dataset.rows),[c,ct]=COLORS[ch.dataset.color];
+    rows.push(['Keseluruhan',+ch.dataset.total,true]);
+    const plot=document.createElement('div');plot.className='plot';
+    let y='<div class="yax">';for(let t=0;t<=100;t+=20)if(t!==80)y+=`<span style="bottom:${t}%">${t}</span>`;y+='<span class="t82" style="bottom:82%">82</span></div>';
+    let g='<div class="grid">';for(let t=0;t<=100;t+=20)g+=`<i class="${t?'':'base'}" style="bottom:${t}%"></i>`;
+    g+='<div class="thr" style="bottom:82%"></div></div>';
+    const area=document.createElement('div');area.className='area';area.style.gridTemplateColumns=`repeat(${rows.length},1fr)`;
+    area.innerHTML=g;
+    rows.forEach(([lab,v,tot])=>{
+      const col=tot?ct:(v<=82?'#E09A1A':c);
+      const el=document.createElement('div');el.className='col'+(tot?' tot':'');
+      el.style.setProperty('--h',v);el.style.setProperty('--bc',col);
+      el.innerHTML=`<div class="bw"><div class="bar"></div><div class="v" data-c="${v}" data-d="2" data-s="%">${fmt(v,2)}%</div></div><div class="lab">${lab}</div>`;
+      area.appendChild(el);
+    });
+    plot.innerHTML=y;plot.appendChild(area);ch.appendChild(plot);
+    ch.setAttribute('role','img');
+    ch.setAttribute('aria-label',rows.map(r=>r[0].replace('&amp;','&')+' '+fmt(r[1],2)+'%').join(', '));
+  });
+
+  let cur=0;const cnt=document.getElementById('cnt'),app=document.getElementById('app');
+  const TOTAL=slides.reduce((a,s)=>{const[m,x]=(s.dataset.time||'0:0').split(':');return a+(+m)*60+(+x)},0);
+  function animate(s){
+    if(reduce)return;
+    s.querySelectorAll('.col').forEach(c=>{c.style.setProperty('--g',0);});
+    s.querySelectorAll('[data-c]').forEach(el=>{
+      const end=+el.dataset.c,d=+(el.dataset.d||0),suf=el.dataset.s||'',t0=performance.now();
+      const step=t=>{const p=Math.min(1,(t-t0)/900),e=1-Math.pow(1-p,3);el.textContent=fmt(end*e,d)+suf;if(p<1)requestAnimationFrame(step);};
+      requestAnimationFrame(step);
+    });
+    requestAnimationFrame(()=>requestAnimationFrame(()=>s.querySelectorAll('.col').forEach(c=>c.style.setProperty('--g',1))));
+  }
+  function show(i,anim=true){
+    i=Math.max(0,Math.min(slides.length-1,i));if(i===cur&&anim&&slides[i].classList.contains('on'))return;
+    const go=()=>{slides.forEach((s,k)=>s.classList.toggle('on',k===i));cur=i;
+      cnt.textContent=(i+1)+' / '+slides.length;
+      window.naskah&&window.naskah.show(i);
+      history.replaceState(null,'','#'+(i+1));};
+    if(anim&&document.startViewTransition&&!reduce){document.startViewTransition(go).finished.then(()=>animate(slides[i]));}
+    else{go();if(anim)animate(slides[i]);}
+    if(!running&&i>0&&anim)startTimer();
+  }
+  /* timer: 10 menit hitung mundur */
+  let running=false,t0=0,tick;const clk=document.getElementById('clk');
+  function startTimer(){running=true;t0=Date.now();clearInterval(tick);tick=setInterval(draw,500);draw();}
+  function draw(){const left=TOTAL-Math.floor((Date.now()-t0)/1000),a=Math.abs(left);
+    clk.textContent=(left<0?'+':'')+String(Math.floor(a/60)).padStart(2,'0')+':'+String(a%60).padStart(2,'0');
+    clk.className='clk'+(left<0?' over':left<=60?' warn':'');}
+  clk.addEventListener('click',()=>{running=false;clearInterval(tick);clk.textContent=String(Math.floor(TOTAL/60)).padStart(2,'0')+':'+String(TOTAL%60).padStart(2,'0');clk.className='clk';});
+
+  document.getElementById('prev').onclick=()=>show(cur-1);
+  document.getElementById('next').onclick=()=>show(cur+1);
+  document.getElementById('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}catch(e){}};
+  document.getElementById('nt').onclick=()=>app.classList.toggle('notes-on');
+  addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('textarea,input'))return;
+    if(e.target.closest&&e.target.closest('button')&&(e.key===' '||e.key==='Enter'))return;
+    if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();show(cur+1);}
+    else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(cur-1);}
+    else if(e.key==='Home')show(0);else if(e.key==='End')show(slides.length-1);
+    else if(e.key==='n'||e.key==='N')app.classList.toggle('notes-on');
+    else if(e.key==='t'||e.key==='T')startTimer();
+    else if(e.key==='f'||e.key==='F')document.getElementById('fs').click();
+  });
+  const h=parseInt(location.hash.slice(1));
+  slides[0].classList.add('on');cur=0;
+  show(isNaN(h)?0:h-1,false);
+  window.deckReady&&window.deckReady(()=>cur);
+})();
+</script>
+<script>
+/* Naskah yang bisa diedit: tersimpan otomatis di perangkat ini, dan ke cloud (Firestore) lewat tombol Simpan. */
+(function(){
+  const slides=[...document.querySelectorAll('.slide')];
+  const DEFAULT=slides.map(s=>s.dataset.notes||'');
+  const LS='sidangTas_naskah_v1';
+  const $=id=>document.getElementById(id);
+  const ta=$('ntext'),st=$('nst'),app=$('app');
+  let data={notes:DEFAULT.slice(),savedAt:0,syncedAt:0},cur=0,tmr;
+  try{const l=JSON.parse(localStorage.getItem(LS));if(l&&Array.isArray(l.notes)&&l.notes.length===slides.length)data=Object.assign(data,l);}catch(e){}
+
+  const pad=n=>String(n).padStart(2,'0');
+  const hhmm=ms=>{const d=new Date(ms);return pad(d.getHours())+'.'+pad(d.getMinutes());};
+  function status(t,cls){st.textContent=t;st.className='nstat'+(cls?' '+cls:'');}
+  function wc(){const w=(ta.value.trim().match(/\S+/g)||[]).length,sec=Math.round(w/130*60);
+    $('nwc').textContent=w+' kata · ±'+Math.floor(sec/60)+':'+pad(sec%60);}
+  function show(i){cur=i;$('nlabel').textContent='Slide '+(i+1)+' · target '+(slides[i].dataset.time||'');
+    if(document.activeElement!==ta||ta.dataset.slide!==String(i)){ta.value=data.notes[i]||'';ta.dataset.slide=String(i);}wc();}
+  function saveLocal(){data.savedAt=Date.now();try{localStorage.setItem(LS,JSON.stringify(data));}catch(e){}}
+  function unsynced(){return data.savedAt>(data.syncedAt||0);}
+
+  ta.addEventListener('input',()=>{data.notes[cur]=ta.value;wc();clearTimeout(tmr);
+    tmr=setTimeout(()=>{saveLocal();status('Tersimpan di perangkat ini · belum ke cloud','dirty');},500);});
+
+  async function saveAll(){
+    clearTimeout(tmr);data.notes[cur]=ta.value;saveLocal();
+    const cloud=window.naskahCloud;
+    if(!cloud){status('Tersimpan di perangkat ini (cloud belum tersambung)','dirty');return;}
+    status('Menyimpan ke cloud…');
+    try{const at=await cloud.save(data.notes);data.syncedAt=data.savedAt=at;try{localStorage.setItem(LS,JSON.stringify(data));}catch(e){}
+      status('Tersimpan ke cloud · '+hhmm(at));}
+    catch(e){const c=e&&e.code||'';
+      status(c.includes('popup')||c.includes('cancelled')?'Login dibatalkan · tersimpan di perangkat ini saja'
+        :c.includes('permission')?'Akun ini tidak berizin menyimpan ke cloud · tersimpan di perangkat ini'
+        :'Gagal ke cloud (cek internet) · tersimpan di perangkat ini','err');}
+  }
+  $('nsave').onclick=saveAll;
+  $('nreset').onclick=()=>{if(!confirm('Kembalikan naskah slide '+(cur+1)+' ke versi awal?'))return;
+    data.notes[cur]=DEFAULT[cur];ta.value=DEFAULT[cur];wc();saveLocal();status('Slide '+(cur+1)+' dikembalikan · tekan Simpan untuk ke cloud','dirty');};
+  $('ndl').onclick=()=>{data.notes[cur]=ta.value;
+    const txt='NASKAH PRESENTASI SIDANG TAS — WEB SIMULATOR Z-80\n'+'='.repeat(60)+'\n\n'+
+      slides.map((s,i)=>'[Slide '+pad(i+1)+' · target '+(s.dataset.time||'')+']\n'+(data.notes[i]||'').trim()).join('\n\n'+'-'.repeat(60)+'\n\n')+'\n';
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));
+    a.download='Naskah_Sidang_TAS_Z80.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+  addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='s'||e.key==='S')){e.preventDefault();saveAll();}});
+
+  /* Dipanggil skrip Firebase setelah naskah cloud termuat. */
+  window.naskahFromCloud=function(doc){
+    if(doc&&Array.isArray(doc.notes)&&doc.notes.length===slides.length){
+      const at=doc.updatedAtMs||0;
+      if(unsynced()&&data.savedAt>at){status('Ada perubahan di perangkat ini yang belum disimpan ke cloud','dirty');return;}
+      data.notes=doc.notes.slice();data.savedAt=data.syncedAt=at;try{localStorage.setItem(LS,JSON.stringify(data));}catch(e){}
+      ta.dataset.slide='';show(cur);status('Naskah dari cloud · '+hhmm(at));
+    }else status(unsynced()?'Tersimpan di perangkat ini · belum ke cloud':'Naskah awal',unsynced()?'dirty':'');
+  };
+  window.naskah={show};
+  const on=slides.findIndex(s=>s.classList.contains('on'));show(on<0?0:on);
+  status(unsynced()?'Tersimpan di perangkat ini · belum ke cloud':'Memuat naskah dari cloud…',unsynced()?'dirty':'');
+  if(new URLSearchParams(location.search).has('naskah'))app.classList.add('notes-on');
+})();
+</script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.12.0/firebase-app.js';
+import {getAuth,signInWithPopup,GoogleAuthProvider} from 'https://www.gstatic.com/firebasejs/12.12.0/firebase-auth.js';
+import {getFirestore,doc,getDoc,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.12.0/firebase-firestore.js';
+const app=initializeApp({apiKey:"AIzaSyB5UOhfAv6Jw61ZWdj1HZ3euluYOEGhHjY",authDomain:"z80-simulation.firebaseapp.com",projectId:"z80-simulation",
+  storageBucket:"z80-simulation.firebasestorage.app",messagingSenderId:"531493446677",appId:"1:531493446677:web:b36d99be759bb22e619a1c"});
+const auth=getAuth(app),db=getFirestore(app),ref=doc(db,'sidang_naskah','main');
+window.naskahCloud={
+  async save(notes){
+    const u=auth.currentUser;
+    if(!u||u.isAnonymous)await signInWithPopup(auth,new GoogleAuthProvider());
+    const at=Date.now();
+    await setDoc(ref,{notes,updatedAtMs:at,updatedAt:serverTimestamp()});
+    return at;
+  }
+};
+getDoc(ref).then(s=>window.naskahFromCloud(s.exists()?s.data():null)).catch(()=>window.naskahFromCloud(null));
+</script>
+
+</body>
+</html>

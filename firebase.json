@@ -40,6 +40,23 @@
         "source": "**",
         "destination": "/index.html"
       }
+    ],
+    "redirects": [
+      {
+        "source": "/sidangTas",
+        "destination": "/sidangTas/",
+        "type": 301
+      },
+      {
+        "source": "/sidangtas",
+        "destination": "/sidangTas/",
+        "type": 301
+      },
+      {
+        "source": "/sidangtas/",
+        "destination": "/sidangTas/",
+        "type": 301
+      }
     ]
   },
   "firestore": {

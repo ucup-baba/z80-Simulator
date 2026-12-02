@@ -61,6 +61,19 @@ service cloud.firestore {
     }
 
     // ─────────────────────────────────────────────────────────────
+    // Naskah presentasi sidang (/sidangTas). Siapa pun yang membuka
+    // slide boleh membaca naskahnya; hanya admin yang boleh menyimpan.
+    // ─────────────────────────────────────────────────────────────
+    match /sidang_naskah/{docId} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['notes', 'updatedAtMs', 'updatedAt'])
+        && request.resource.data.notes is list
+        && request.resource.data.notes.size() <= 40
+        && request.resource.data.updatedAtMs is int;
+    }
+
+    // ─────────────────────────────────────────────────────────────
     // Jawaban instrumen validasi.
     // Berisi data pribadi: nama, NIP/NIDN, instansi, dan tanda tangan.
     // Publik TIDAK boleh membaca apa pun di koleksi ini.

@@ -25,6 +25,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['pwa-icon.svg'],
+      workbox: {
+        // Slide sidang adalah halaman statis tersendiri, bukan bagian dari aplikasi React.
+        navigateFallbackDenylist: [/^\/sidang/i],
+      },
       manifest: {
         name: 'Z-80 Simulator',
         short_name: 'Z80 Sim',
